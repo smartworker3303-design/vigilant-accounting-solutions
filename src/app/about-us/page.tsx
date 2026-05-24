@@ -2,6 +2,20 @@ import Header from "../../components/Header";
 import Footer from "../../components/Footer";
 import { Target, Award, Users, TrendingUp } from "lucide-react";
 import Link from "next/link";
+import { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: 'About Us',
+  description: 'Learn about Vigilant Accounting Solutions, our mission, and our team of expert accountants and financial advisors dedicated to your business growth.',
+  alternates: {
+    canonical: '/about-us',
+  },
+  openGraph: {
+    title: 'About Us | Vigilant Accounting Solutions',
+    description: 'Learn about Vigilant Accounting Solutions, our mission, and our team of expert accountants and financial advisors.',
+    url: '/about-us',
+  }
+};
 
 export default function AboutUs() {
   return (

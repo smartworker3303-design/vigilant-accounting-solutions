@@ -1,6 +1,14 @@
 import { MetadataRoute } from 'next'
+import { services } from './services/data'
 
 export default function sitemap(): MetadataRoute.Sitemap {
+  const serviceEntries: MetadataRoute.Sitemap = services.map((service) => ({
+    url: `https://vasbpo.net/services/${service.slug}`,
+    lastModified: new Date(),
+    changeFrequency: 'monthly',
+    priority: 0.7,
+  }))
+
   return [
     {
       url: 'https://vasbpo.net',
@@ -26,5 +34,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'yearly',
       priority: 0.5,
     },
+    ...serviceEntries,
   ]
 }

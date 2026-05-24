@@ -16,6 +16,11 @@ export const metadata: Metadata = {
     locale: "en_US",
     type: "website",
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "Vigilant Accounting Solutions | Top Accounting Service",
+    description: "Vigilant Accounting Solutions is a premier accounting service providing expert bookkeeping, corporate tax preparation, and CFO services for modern businesses.",
+  },
   robots: {
     index: true,
     follow: true,
@@ -58,7 +63,10 @@ export default function RootLayout({
     "address": {
       "@type": "PostalAddress",
       "addressCountry": "US"
-    }
+    },
+    "telephone": "+1-601-493-9816",
+    "email": "infovasbpo@gmail.com",
+    "url": "https://vasbpo.net"
   };
 
   return (

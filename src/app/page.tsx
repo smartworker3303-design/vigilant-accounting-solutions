@@ -97,7 +97,7 @@ export default function Home() {
             We are a leading Vigilant accounting firm committed to delivering comprehensive financial solutions tailored to the needs of modern businesses. 
             Our Vigilant Accounting services range from precise bookkeeping and financial management to strategic corporate tax planning and advisory. 
             Backed by a team of experienced professionals, we operate as a trusted extension of your organization—ensuring full 
-            regulatory compliance, optimizing financial performance, and maintaining your Vigilant Accounts for sustainable business growth.
+            regulatory compliance, optimizing financial performance, and maintaining your Vigilant Accounts for sustainable business growth. Updated with the latest 2026 financial compliance and tax strategies.
           </p>
         </div>
       </section>
