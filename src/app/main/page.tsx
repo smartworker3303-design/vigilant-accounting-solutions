@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { submitData } from "../actions";
+import { notFound } from "next/navigation";
 
 export default function MainPage() {
+  notFound();
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
 
