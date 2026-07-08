@@ -109,7 +109,7 @@ export default function ContactPage() {
                     <div>
                       <h4 className="text-xl font-bold mb-2">Call Us</h4>
                       <p className="text-gray-300 leading-relaxed font-light">
-                        (601) 493-9816<br />
+                        929-695-3547<br />
                         Mon-Fri, 9am to 6pm EST
                       </p>
                     </div>

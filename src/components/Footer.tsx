@@ -48,7 +48,7 @@ export default function Footer() {
               <div className="bg-white/10 p-2 text-accent rounded-md">
                 <Phone size={20} />
               </div>
-              <p>(601) 493-9816</p>
+              <p>929-695-3547</p>
             </div>
             <div className="flex items-center gap-4">
                <div className="bg-white/10 p-2 text-accent rounded-md">

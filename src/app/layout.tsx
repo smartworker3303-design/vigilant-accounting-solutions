@@ -64,7 +64,7 @@ export default function RootLayout({
       "@type": "PostalAddress",
       "addressCountry": "US"
     },
-    "telephone": "+1-601-493-9816",
+    "telephone": "+1-929-695-3547",
     "email": "infovasbpo@gmail.com",
     "url": "https://vasbpo.net"
   };

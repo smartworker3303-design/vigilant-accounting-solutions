@@ -14,6 +14,7 @@ export default function SameerPage() {
   const [submissions, setSubmissions] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [isFallback, setIsFallback] = useState(false);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -23,8 +24,10 @@ export default function SameerPage() {
     const res = await getSubmissions(email, password);
     if (res.error) {
       setError(res.error);
+      setIsFallback(false);
     } else {
       setSubmissions(res.data || []);
+      setIsFallback(!!res.isFallback);
       setIsAuthenticated(true);
     }
     setLoading(false);
@@ -35,6 +38,9 @@ export default function SameerPage() {
     const res = await getSubmissions(email, password);
     if (!res.error) {
       setSubmissions(res.data || []);
+      setIsFallback(!!res.isFallback);
+    } else {
+      setError(res.error);
     }
     setRefreshing(false);
   }
@@ -86,7 +92,13 @@ export default function SameerPage() {
                 />
               </div>
               
-              {error && <p className="text-red-500 text-sm font-medium bg-red-50 p-3 rounded-lg border border-red-100">{error}</p>}
+              {error && (
+                <p className="text-red-500 text-sm font-medium bg-red-50 p-3 rounded-lg border border-red-100">
+                  {error.includes('<!DOCTYPE') || error.includes('<html>')
+                    ? 'The database server is currently offline or paused. Please try again later or restore the database project in the Supabase Dashboard.'
+                    : error}
+                </p>
+              )}
               
               <button
                 type="submit"
@@ -119,6 +131,7 @@ export default function SameerPage() {
                     setIsAuthenticated(false);
                     setEmail('');
                     setPassword('');
+                    setIsFallback(false);
                   }}
                   className="flex items-center gap-2 text-sm bg-gray-100 text-gray-700 hover:bg-gray-200 font-medium px-4 py-2.5 rounded-lg transition-colors"
                 >
@@ -127,6 +140,18 @@ export default function SameerPage() {
                 </button>
               </div>
             </div>
+
+            {isFallback && (
+              <div className="mb-6 p-4 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl flex items-center gap-3 shadow-sm">
+                <span className="text-xl">⚠️</span>
+                <div>
+                  <p className="font-bold text-sm">Database Offline (Project Paused)</p>
+                  <p className="text-xs text-amber-700 mt-0.5">
+                    The Supabase project database is currently offline or paused. The system is displaying backup data loaded from the local JSON storage.
+                  </p>
+                </div>
+              </div>
+            )}
             
             {submissions.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 bg-gray-50 rounded-xl border border-dashed border-gray-200">
