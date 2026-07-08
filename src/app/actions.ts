@@ -1,4 +1,4 @@
-git status'use server'
+'use server'
 
 import { supabase } from '../lib/supabase';
 import fs from 'fs/promises';
