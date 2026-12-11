@@ -234,6 +234,24 @@ export default function BlogEditorWorkspace({
   );
 }
 
+function ensureUniqueSlug(
+  rawBase: string,
+  currentId: string | undefined,
+  allBlogs: BlogPost[]
+): string {
+  const base = slugifyBlogTitle(rawBase) || `blog-${Date.now()}`;
+  const isTaken = (candidate: string) =>
+    allBlogs.some((b) => b.slug === candidate && b.id !== currentId);
+
+  if (!isTaken(base)) return base;
+
+  let counter = 2;
+  while (isTaken(`${base}-${counter}`)) {
+    counter += 1;
+  }
+  return `${base}-${counter}`;
+}
+
 function BlogEditorForm({
   mode,
   slug,
@@ -245,7 +263,6 @@ function BlogEditorForm({
   const [form, setForm] = useState<BlogFormState>(() =>
     initialBlog ? blogToFormState(initialBlog) : createEmptyForm()
   );
-  const [slugLockedToTitle, setSlugLockedToTitle] = useState(mode === "create");
   const [editorTab, setEditorTab] = useState<"write" | "preview">("write");
   const [failedCoverUrl, setFailedCoverUrl] = useState<string | null>(null);
   const [selectedImageName, setSelectedImageName] = useState("");
@@ -265,15 +282,7 @@ function BlogEditorForm({
     setForm((prev) => ({
       ...prev,
       title: value,
-      slug: slugLockedToTitle ? slugifyBlogTitle(value) : prev.slug,
-    }));
-  };
-
-  const handleSlugChange = (value: string) => {
-    setSlugLockedToTitle(false);
-    setForm((prev) => ({
-      ...prev,
-      slug: slugifyBlogTitle(value),
+      slug: mode === "create" ? slugifyBlogTitle(value) : prev.slug,
     }));
   };
 
@@ -353,32 +362,23 @@ function BlogEditorForm({
 
     const targetStatus = form.status;
     const trimmedTitle = form.title.trim();
-    const cleanSlug = slugifyBlogTitle(form.slug || trimmedTitle);
     const trimmedContent = form.content.trim();
 
     if (!trimmedTitle) {
-      setFormError("Please enter an article title before saving.");
-      return;
-    }
-    if (!cleanSlug) {
-      setFormError("Please enter a valid URL slug before saving.");
+      setFormError("Please enter an article title before updating.");
       return;
     }
     if (!trimmedContent) {
-      setFormError("Please add article content before saving.");
+      setFormError("Please add article content before updating.");
       return;
     }
 
     const allBlogs = loadPreviewBlogs();
-    const duplicateSlug = allBlogs.some(
-      (b) => b.slug === cleanSlug && b.id !== existingBlog?.id
-    );
-    if (duplicateSlug) {
-      setFormError(
-        `The URL slug "/blogs/${cleanSlug}" is already taken by another post. Please use a unique slug.`
-      );
-      return;
-    }
+    const rawSlugBase =
+      mode === "edit" && existingBlog
+        ? existingBlog.slug
+        : slugifyBlogTitle(trimmedTitle);
+    const cleanSlug = ensureUniqueSlug(rawSlugBase, existingBlog?.id, allBlogs);
 
     const nowIso = new Date().toISOString();
     const trimmedExcerpt =
@@ -566,58 +566,64 @@ function BlogEditorForm({
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
             {/* Left Main Content Column */}
             <div className="xl:col-span-2 space-y-6">
-              {/* Title, Slug & Excerpt */}
+              {/* Article Title, Meta Title & Excerpt */}
               <div className="bg-white border border-gray-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
-                <div className="space-y-2">
-                  <label
-                    htmlFor="blog-title"
-                    className="block text-sm font-bold text-gray-700"
-                  >
-                    Article Title <span className="text-accent">*</span>
-                  </label>
-                  <input
-                    id="blog-title"
-                    type="text"
-                    value={form.title}
-                    onChange={(e) => handleTitleChange(e.target.value)}
-                    placeholder="e.g., S-Corp vs LLC Tax Savings Guide for Small Businesses (2026)"
-                    className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent font-bold text-base sm:text-lg placeholder-gray-400"
-                  />
-                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <label
+                        htmlFor="blog-title"
+                        className="block text-sm font-bold text-gray-700"
+                      >
+                        Article Title <span className="text-accent">*</span>
+                      </label>
+                      <span className="text-xs font-medium text-gray-400">
+                        Shown on blog page
+                      </span>
+                    </div>
+                    <input
+                      id="blog-title"
+                      type="text"
+                      value={form.title}
+                      onChange={(e) => handleTitleChange(e.target.value)}
+                      placeholder="e.g., S-Corp vs LLC Tax Savings Guide (2026)"
+                      className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent font-bold text-sm sm:text-base placeholder-gray-400"
+                    />
+                  </div>
 
-                <div className="space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label
-                      htmlFor="blog-slug"
-                      className="block text-sm font-bold text-gray-700"
-                    >
-                      Article URL Slug <span className="text-accent">*</span>
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSlugLockedToTitle(true);
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <label
+                        htmlFor="blog-meta-title"
+                        className="block text-sm font-bold text-gray-700"
+                      >
+                        Meta Title
+                      </label>
+                      <span
+                        className={`text-xs font-bold ${
+                          form.metaTitle.length > 60
+                            ? "text-amber-600"
+                            : "text-gray-400"
+                        }`}
+                      >
+                        {form.metaTitle.length}/60
+                      </span>
+                    </div>
+                    <input
+                      id="blog-meta-title"
+                      type="text"
+                      value={form.metaTitle}
+                      onChange={(e) =>
                         setForm((prev) => ({
                           ...prev,
-                          slug: slugifyBlogTitle(prev.title),
-                        }));
-                      }}
-                      className="text-xs font-bold text-accent hover:underline"
-                    >
-                      Sync from title
-                    </button>
-                  </div>
-                  <div className="flex flex-col sm:flex-row sm:items-center rounded-xl border border-gray-200 bg-gray-50 overflow-hidden focus-within:ring-2 focus-within:ring-accent">
-                    <span className="px-3.5 py-2.5 sm:py-3 bg-gray-100 text-gray-500 text-xs sm:text-sm font-mono border-b sm:border-b-0 sm:border-r border-gray-200 shrink-0">
-                      vasbpo.net/blogs/
-                    </span>
-                    <input
-                      id="blog-slug"
-                      type="text"
-                      value={form.slug}
-                      onChange={(e) => handleSlugChange(e.target.value)}
-                      placeholder="s-corp-vs-llc-tax-savings-guide"
-                      className="w-full bg-transparent px-3.5 py-2.5 sm:py-3 text-sm font-mono text-gray-800 focus:outline-none"
+                          metaTitle: e.target.value,
+                        }))
+                      }
+                      placeholder={
+                        form.title ||
+                        "Optional Google headline (defaults to Article Title)"
+                      }
+                      className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent font-bold text-sm sm:text-base placeholder-gray-400"
                     />
                   </div>
                 </div>
@@ -833,92 +839,9 @@ function BlogEditorForm({
               </div>
             </div>
 
-            {/* Right Settings Sidebar */}
+            {/* Right Settings Sidebar: 1) Category & Blog Image, 2) SEO & Search Preview, 3) Author & Highlight */}
             <div className="space-y-6">
-              {/* Author & Highlight Settings */}
-              <div className="bg-white border border-gray-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
-                <h2 className="text-base font-extrabold text-primary border-b border-gray-100 pb-3">
-                  Author &amp; Highlight
-                </h2>
-
-                <label className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-gray-50 border border-gray-200 cursor-pointer">
-                  <div className="flex items-center gap-2.5">
-                    <Star
-                      size={18}
-                      className={
-                        form.isFeatured
-                          ? "text-accent fill-accent"
-                          : "text-gray-400"
-                      }
-                    />
-                    <div>
-                      <p className="text-sm font-bold text-primary">
-                        Featured Post
-                      </p>
-                      <p className="text-xs text-gray-500">
-                        Highlight at the top of /blogs
-                      </p>
-                    </div>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={form.isFeatured}
-                    onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        isFeatured: e.target.checked,
-                      }))
-                    }
-                    className="w-4 h-4 accent-[#f26522] rounded"
-                  />
-                </label>
-
-                <div className="space-y-2">
-                  <label
-                    htmlFor="blog-author"
-                    className="block text-xs font-bold uppercase tracking-wider text-gray-500"
-                  >
-                    Author Name
-                  </label>
-                  <input
-                    id="blog-author"
-                    type="text"
-                    value={form.authorName}
-                    onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        authorName: e.target.value,
-                      }))
-                    }
-                    placeholder="e.g., Fahad Khan, CPA"
-                    className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-accent"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <label
-                    htmlFor="blog-author-role"
-                    className="block text-xs font-bold uppercase tracking-wider text-gray-500"
-                  >
-                    Author Role / Credentials
-                  </label>
-                  <input
-                    id="blog-author-role"
-                    type="text"
-                    value={form.authorRole}
-                    onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        authorRole: e.target.value,
-                      }))
-                    }
-                    placeholder="e.g., Senior Tax Strategist"
-                    className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-accent"
-                  />
-                </div>
-              </div>
-
-              {/* Category, Tags & Blog Image (End of Article) */}
+              {/* 1. Category, Tags & Blog Image (End of Article) */}
               <div className="bg-white border border-gray-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
                 <h2 className="text-base font-extrabold text-primary border-b border-gray-100 pb-3">
                   Category &amp; Blog Image
@@ -1023,7 +946,10 @@ function BlogEditorForm({
 
                   {selectedImageName && (
                     <p className="text-xs text-gray-500 font-medium truncate">
-                      Selected: <span className="text-primary font-semibold">{selectedImageName}</span>
+                      Selected:{" "}
+                      <span className="text-primary font-semibold">
+                        {selectedImageName}
+                      </span>
                     </p>
                   )}
 
@@ -1037,7 +963,11 @@ function BlogEditorForm({
                     <input
                       id="blog-cover"
                       type="url"
-                      value={form.coverImageUrl.startsWith("data:") ? "" : form.coverImageUrl}
+                      value={
+                        form.coverImageUrl.startsWith("data:")
+                          ? ""
+                          : form.coverImageUrl
+                      }
                       onChange={(e) => {
                         setFailedCoverUrl(null);
                         setSelectedImageName("");
@@ -1085,46 +1015,13 @@ function BlogEditorForm({
                 </div>
               </div>
 
-              {/* SEO & Google Search Preview */}
+              {/* 2. SEO & Google Search Preview */}
               <div className="bg-white border border-gray-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
                 <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
                   <Globe size={17} className="text-accent" />
                   <h2 className="text-base font-extrabold text-primary">
                     SEO &amp; Search Preview
                   </h2>
-                </div>
-
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <label
-                      htmlFor="blog-meta-title"
-                      className="block text-xs font-bold uppercase tracking-wider text-gray-500"
-                    >
-                      Meta Title
-                    </label>
-                    <span
-                      className={`text-xs font-bold ${
-                        form.metaTitle.length > 60
-                          ? "text-amber-600"
-                          : "text-gray-400"
-                      }`}
-                    >
-                      {form.metaTitle.length}/60
-                    </span>
-                  </div>
-                  <input
-                    id="blog-meta-title"
-                    type="text"
-                    value={form.metaTitle}
-                    onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        metaTitle: e.target.value,
-                      }))
-                    }
-                    placeholder={form.title || "SEO title shown on Google"}
-                    className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-accent"
-                  />
                 </div>
 
                 <div className="space-y-1.5">
@@ -1178,6 +1075,89 @@ function BlogEditorForm({
                       form.excerpt ||
                       "Your SEO meta description will appear here to encourage clicks from Google Search."}
                   </p>
+                </div>
+              </div>
+
+              {/* 3. Author & Highlight Settings */}
+              <div className="bg-white border border-gray-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+                <h2 className="text-base font-extrabold text-primary border-b border-gray-100 pb-3">
+                  Author &amp; Highlight
+                </h2>
+
+                <label className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-gray-50 border border-gray-200 cursor-pointer">
+                  <div className="flex items-center gap-2.5">
+                    <Star
+                      size={18}
+                      className={
+                        form.isFeatured
+                          ? "text-accent fill-accent"
+                          : "text-gray-400"
+                      }
+                    />
+                    <div>
+                      <p className="text-sm font-bold text-primary">
+                        Featured Post
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        Highlight at the top of /blogs
+                      </p>
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={form.isFeatured}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        isFeatured: e.target.checked,
+                      }))
+                    }
+                    className="w-4 h-4 accent-[#f26522] rounded"
+                  />
+                </label>
+
+                <div className="space-y-2">
+                  <label
+                    htmlFor="blog-author"
+                    className="block text-xs font-bold uppercase tracking-wider text-gray-500"
+                  >
+                    Author Name
+                  </label>
+                  <input
+                    id="blog-author"
+                    type="text"
+                    value={form.authorName}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        authorName: e.target.value,
+                      }))
+                    }
+                    placeholder="e.g., Fahad Khan, CPA"
+                    className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-accent"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label
+                    htmlFor="blog-author-role"
+                    className="block text-xs font-bold uppercase tracking-wider text-gray-500"
+                  >
+                    Author Role / Credentials
+                  </label>
+                  <input
+                    id="blog-author-role"
+                    type="text"
+                    value={form.authorRole}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        authorRole: e.target.value,
+                      }))
+                    }
+                    placeholder="e.g., Senior Tax Strategist"
+                    className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-accent"
+                  />
                 </div>
               </div>
             </div>
