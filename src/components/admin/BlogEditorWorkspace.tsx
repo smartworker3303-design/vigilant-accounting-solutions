@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   Bold,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Edit3,
   Eye,
@@ -20,9 +21,10 @@ import {
   Lock,
   LogOut,
   Quote,
-  Save,
   Star,
   Tag,
+  Trash2,
+  Upload,
   X,
 } from "lucide-react";
 import {
@@ -63,22 +65,55 @@ interface BlogFormState {
   isFeatured: boolean;
 }
 
-const SAMPLE_COVER_IMAGES = [
-  {
-    label: "Accounting Desk",
-    url: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?q=80&w=1200&auto=format&fit=crop",
-  },
-  {
-    label: "Financial Strategy",
-    url: "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?q=80&w=1200&auto=format&fit=crop",
-  },
-  {
-    label: "Analytics & Growth",
-    url: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?q=80&w=1200&auto=format&fit=crop",
-  },
+const STATUS_DROPDOWN_OPTIONS: { value: BlogStatus; label: string }[] = [
+  { value: "published", label: "Publish" },
+  { value: "unpublished", label: "Unpublish" },
+  { value: "draft", label: "Draft" },
 ];
 
-const ALL_STATUSES: BlogStatus[] = ["published", "unpublished", "draft"];
+function readImageFromDevice(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    if (!file.type.startsWith("image/")) {
+      reject(new Error("Please select a valid image file (PNG, JPG, WebP, or GIF)."));
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Could not read the selected image file."));
+    reader.onload = () => {
+      const dataUrl = reader.result;
+      if (typeof dataUrl !== "string") {
+        reject(new Error("Invalid image data."));
+        return;
+      }
+
+      if (file.type === "image/svg+xml" || file.size <= 250 * 1024) {
+        resolve(dataUrl);
+        return;
+      }
+
+      const img = new Image();
+      img.onerror = () => resolve(dataUrl);
+      img.onload = () => {
+        const maxWidth = 1200;
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(dataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.82));
+      };
+      img.src = dataUrl;
+    };
+
+    reader.readAsDataURL(file);
+  });
+}
 
 function createEmptyForm(): BlogFormState {
   return {
@@ -213,10 +248,13 @@ function BlogEditorForm({
   const [slugLockedToTitle, setSlugLockedToTitle] = useState(mode === "create");
   const [editorTab, setEditorTab] = useState<"write" | "preview">("write");
   const [failedCoverUrl, setFailedCoverUrl] = useState<string | null>(null);
+  const [selectedImageName, setSelectedImageName] = useState("");
+  const [isProcessingImage, setIsProcessingImage] = useState(false);
   const [formError, setFormError] = useState("");
   const [saveMessage, setSaveMessage] = useState("");
 
   const contentTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const handleLogout = () => {
     window.sessionStorage.removeItem("adminAuth");
@@ -283,11 +321,37 @@ function BlogEditorForm({
   const coverPreviewError =
     Boolean(form.coverImageUrl) && failedCoverUrl === form.coverImageUrl;
 
-  const handleSaveBlog = (overrideStatus?: BlogStatus) => {
+  const handleDeviceImageSelect = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setFormError("");
+    setIsProcessingImage(true);
+    try {
+      const processedUrl = await readImageFromDevice(file);
+      setFailedCoverUrl(null);
+      setSelectedImageName(file.name);
+      setForm((prev) => ({
+        ...prev,
+        coverImageUrl: processedUrl,
+      }));
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Failed to load selected image.";
+      setFormError(msg);
+    } finally {
+      setIsProcessingImage(false);
+      e.target.value = "";
+    }
+  };
+
+  const handleSaveBlog = () => {
     setFormError("");
     setSaveMessage("");
 
-    const targetStatus = overrideStatus ?? form.status;
+    const targetStatus = form.status;
     const trimmedTitle = form.title.trim();
     const cleanSlug = slugifyBlogTitle(form.slug || trimmedTitle);
     const trimmedContent = form.content.trim();
@@ -431,28 +495,39 @@ function BlogEditorForm({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 sm:gap-3">
+              <div className="relative flex-1 sm:flex-none">
+                <select
+                  id="blog-status-select"
+                  aria-label="Blog Status"
+                  value={form.status}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      status: e.target.value as BlogStatus,
+                    }))
+                  }
+                  className="w-full sm:w-44 appearance-none bg-gray-50 border border-gray-300 text-primary font-bold text-xs sm:text-sm rounded-xl pl-4 pr-10 py-2.5 focus:outline-none focus:ring-2 focus:ring-accent cursor-pointer"
+                >
+                  {STATUS_DROPDOWN_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  size={16}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none"
+                />
+              </div>
+
               <button
                 type="button"
-                onClick={() => handleSaveBlog("draft")}
-                className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs sm:text-sm transition-colors"
-              >
-                Save as Draft
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSaveBlog("unpublished")}
-                className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-300 bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold text-xs sm:text-sm transition-colors"
-              >
-                Unpublish
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSaveBlog("published")}
-                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-white font-bold text-xs sm:text-sm shadow-md shadow-accent/20 transition-all flex items-center justify-center gap-1.5"
+                onClick={handleSaveBlog}
+                className="flex-1 sm:flex-none px-6 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-white font-bold text-xs sm:text-sm shadow-md shadow-accent/20 transition-all flex items-center justify-center gap-1.5"
               >
                 <CheckCircle2 size={16} />
-                Publish Blog
+                Update
               </button>
             </div>
           </div>
@@ -760,54 +835,11 @@ function BlogEditorForm({
 
             {/* Right Settings Sidebar */}
             <div className="space-y-6">
-              {/* Blog Status & Visibility Settings */}
+              {/* Author & Highlight Settings */}
               <div className="bg-white border border-gray-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
                 <h2 className="text-base font-extrabold text-primary border-b border-gray-100 pb-3">
-                  Publishing Status &amp; Author
+                  Author &amp; Highlight
                 </h2>
-
-                <div className="space-y-2">
-                  <span className="block text-xs font-bold uppercase tracking-wider text-gray-500">
-                    Blog Status
-                  </span>
-                  <div className="grid grid-cols-1 gap-2">
-                    {ALL_STATUSES.map((statusOption) => {
-                      const meta = BLOG_STATUS_META[statusOption];
-                      const isSelected = form.status === statusOption;
-                      return (
-                        <button
-                          key={statusOption}
-                          type="button"
-                          onClick={() =>
-                            setForm((prev) => ({
-                              ...prev,
-                              status: statusOption,
-                            }))
-                          }
-                          className={`w-full text-left p-3 rounded-xl border transition-all flex items-start justify-between gap-3 ${
-                            isSelected
-                              ? "border-accent bg-accent/5 ring-1 ring-accent/20"
-                              : "border-gray-200 bg-gray-50 hover:bg-gray-100"
-                          }`}
-                        >
-                          <div>
-                            <p className="text-sm font-extrabold text-primary">
-                              {meta.label}
-                            </p>
-                            <p className="text-xs text-gray-500 font-medium mt-0.5">
-                              {meta.description}
-                            </p>
-                          </div>
-                          <span
-                            className={`text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0 ${meta.badgeClassName}`}
-                          >
-                            {isSelected ? "Active" : meta.label}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
 
                 <label className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-gray-50 border border-gray-200 cursor-pointer">
                   <div className="flex items-center gap-2.5">
@@ -884,21 +916,12 @@ function BlogEditorForm({
                     className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-accent"
                   />
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleSaveBlog()}
-                  className="w-full bg-primary hover:bg-primary-dark text-white font-bold text-sm py-3 rounded-xl flex items-center justify-center gap-2 transition-colors shadow-sm"
-                >
-                  <Save size={16} />
-                  Save Changes ({BLOG_STATUS_META[form.status].label})
-                </button>
               </div>
 
-              {/* Category, Tags & Cover Image */}
+              {/* Category, Tags & Blog Image (End of Article) */}
               <div className="bg-white border border-gray-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
                 <h2 className="text-base font-extrabold text-primary border-b border-gray-100 pb-3">
-                  Category &amp; Cover Media
+                  Category &amp; Blog Image
                 </h2>
 
                 <div className="space-y-2">
@@ -962,61 +985,101 @@ function BlogEditorForm({
                   )}
                 </div>
 
-                <div className="space-y-2">
-                  <label
-                    htmlFor="blog-cover"
-                    className="block text-xs font-bold uppercase tracking-wider text-gray-500"
-                  >
-                    Cover Image URL
-                  </label>
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="blog-device-image"
+                      className="block text-xs font-bold uppercase tracking-wider text-gray-500"
+                    >
+                      Blog Image
+                    </label>
+                    <span className="text-[11px] font-semibold text-accent">
+                      Shown at end of blog
+                    </span>
+                  </div>
+
                   <input
-                    id="blog-cover"
-                    type="url"
-                    value={form.coverImageUrl}
-                    onChange={(e) => {
-                      setFailedCoverUrl(null);
-                      setForm((prev) => ({
-                        ...prev,
-                        coverImageUrl: e.target.value,
-                      }));
-                    }}
-                    placeholder="https://images.unsplash.com/..."
-                    className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-accent"
+                    ref={fileInputRef}
+                    id="blog-device-image"
+                    type="file"
+                    accept="image/*"
+                    onChange={handleDeviceImageSelect}
+                    className="hidden"
                   />
-                  <div className="flex flex-wrap gap-1.5">
-                    {SAMPLE_COVER_IMAGES.map((sample) => (
-                      <button
-                        key={sample.label}
-                        type="button"
-                        onClick={() => {
-                          setFailedCoverUrl(null);
-                          setForm((prev) => ({
-                            ...prev,
-                            coverImageUrl: sample.url,
-                          }));
-                        }}
-                        className="text-[11px] font-bold bg-gray-100 hover:bg-accent/10 hover:text-accent text-gray-600 px-2.5 py-1 rounded-md transition-colors"
-                      >
-                        Use {sample.label}
-                      </button>
-                    ))}
+
+                  <button
+                    type="button"
+                    disabled={isProcessingImage}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="w-full flex items-center justify-center gap-2 bg-accent/10 hover:bg-accent/15 border border-accent/30 text-accent font-bold text-sm py-3 px-4 rounded-xl transition-colors disabled:opacity-60"
+                  >
+                    <Upload size={16} />
+                    {isProcessingImage
+                      ? "Processing Image..."
+                      : form.coverImageUrl
+                      ? "Change Image from Device"
+                      : "Select Image from Device"}
+                  </button>
+
+                  {selectedImageName && (
+                    <p className="text-xs text-gray-500 font-medium truncate">
+                      Selected: <span className="text-primary font-semibold">{selectedImageName}</span>
+                    </p>
+                  )}
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="blog-cover"
+                      className="block text-[11px] font-bold uppercase tracking-wider text-gray-400"
+                    >
+                      Or Image URL (Optional)
+                    </label>
+                    <input
+                      id="blog-cover"
+                      type="url"
+                      value={form.coverImageUrl.startsWith("data:") ? "" : form.coverImageUrl}
+                      onChange={(e) => {
+                        setFailedCoverUrl(null);
+                        setSelectedImageName("");
+                        setForm((prev) => ({
+                          ...prev,
+                          coverImageUrl: e.target.value,
+                        }));
+                      }}
+                      placeholder="https://images.unsplash.com/..."
+                      className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-accent"
+                    />
                   </div>
 
                   {form.coverImageUrl && !coverPreviewError ? (
-                    <div className="mt-2 h-36 rounded-xl overflow-hidden border border-gray-200 bg-gray-100">
-                      <img
-                        src={form.coverImageUrl}
-                        alt="Cover preview"
-                        onError={() => setFailedCoverUrl(form.coverImageUrl)}
-                        className="w-full h-full object-cover"
-                      />
+                    <div className="space-y-2">
+                      <div className="mt-1 h-36 rounded-xl overflow-hidden border border-gray-200 bg-gray-100">
+                        <img
+                          src={form.coverImageUrl}
+                          alt="Blog image preview"
+                          onError={() => setFailedCoverUrl(form.coverImageUrl)}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFailedCoverUrl(null);
+                          setSelectedImageName("");
+                          setForm((prev) => ({ ...prev, coverImageUrl: "" }));
+                        }}
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-red-600 hover:text-red-700"
+                      >
+                        <Trash2 size={13} />
+                        Remove Image
+                      </button>
                     </div>
                   ) : (
-                    <div className="mt-2 h-28 rounded-xl border border-dashed border-gray-300 bg-gray-50 flex flex-col items-center justify-center text-gray-400 text-xs font-medium px-3 text-center">
+                    <div className="mt-1 h-28 rounded-xl border border-dashed border-gray-300 bg-gray-50 flex flex-col items-center justify-center text-gray-400 text-xs font-medium px-3 text-center">
                       <ImageIcon size={22} className="mb-1" />
                       {form.coverImageUrl
-                        ? "Could not load preview for that URL."
-                        : "Paste an image URL or pick a sample above."}
+                        ? "Could not load preview for that image."
+                        : "Image appears at the end of the article after your text."}
                     </div>
                   )}
                 </div>
@@ -1118,32 +1181,6 @@ function BlogEditorForm({
                 </div>
               </div>
             </div>
-          </div>
-
-          {/* Bottom Mobile/Tablet Quick Save Bar */}
-          <div className="xl:hidden bg-white border border-gray-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row gap-2.5">
-            <button
-              type="button"
-              onClick={() => handleSaveBlog("draft")}
-              className="w-full sm:flex-1 px-4 py-3 rounded-xl border border-amber-200 bg-amber-50 text-amber-800 font-bold text-sm"
-            >
-              Save as Draft
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSaveBlog("unpublished")}
-              className="w-full sm:flex-1 px-4 py-3 rounded-xl border border-gray-300 bg-gray-100 text-gray-800 font-bold text-sm"
-            >
-              Unpublish
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSaveBlog("published")}
-              className="w-full sm:flex-1 px-5 py-3 rounded-xl bg-accent text-white font-bold text-sm shadow-md shadow-accent/20 flex items-center justify-center gap-2"
-            >
-              <CheckCircle2 size={16} />
-              Publish Blog
-            </button>
           </div>
         </div>
       </main>

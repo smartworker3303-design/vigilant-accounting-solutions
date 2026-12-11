@@ -170,24 +170,6 @@ export default function BlogArticlePreview({
 
   return (
     <article className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm">
-      {coverImageUrl && !imageFailed ? (
-        <div className="relative h-52 sm:h-64 md:h-72 w-full bg-gray-100 overflow-hidden">
-          <img
-            src={coverImageUrl}
-            alt={title || "Blog cover preview"}
-            onError={() => setFailedImageUrl(coverImageUrl)}
-            className="w-full h-full object-cover"
-          />
-        </div>
-      ) : (
-        <div className="h-40 sm:h-48 w-full bg-gradient-to-br from-primary to-primary-dark flex flex-col items-center justify-center text-gray-300 px-4 text-center">
-          <ImageIcon size={32} className="text-accent mb-2" />
-          <p className="text-xs sm:text-sm font-medium">
-            {coverImageUrl ? "Cover image preview unavailable" : "No cover image URL added yet"}
-          </p>
-        </div>
-      )}
-
       <div className="p-5 sm:p-8 space-y-6">
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="bg-accent/10 text-accent text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full">
@@ -235,6 +217,29 @@ export default function BlogArticlePreview({
         </div>
 
         <SafeMarkdownBody content={content} />
+
+        {/* Blog Image Rendered at the End of the Article */}
+        {coverImageUrl && (
+          <div className="pt-4">
+            {!imageFailed ? (
+              <div className="rounded-2xl overflow-hidden border border-gray-200 bg-gray-100">
+                <img
+                  src={coverImageUrl}
+                  alt={title || "Blog article visual"}
+                  onError={() => setFailedImageUrl(coverImageUrl)}
+                  className="w-full max-h-[460px] object-cover"
+                />
+              </div>
+            ) : (
+              <div className="h-40 w-full rounded-2xl bg-gray-100 border border-dashed border-gray-300 flex flex-col items-center justify-center text-gray-400 px-4 text-center">
+                <ImageIcon size={28} className="text-accent mb-2" />
+                <p className="text-xs sm:text-sm font-medium">
+                  Image preview unavailable
+                </p>
+              </div>
+            )}
+          </div>
+        )}
 
         {tags.length > 0 && (
           <div className="pt-6 border-t border-gray-100 flex flex-wrap gap-2">
