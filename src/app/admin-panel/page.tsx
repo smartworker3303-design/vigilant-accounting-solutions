@@ -65,24 +65,26 @@ export default function AdminPanel() {
 
       if (!active) return;
 
-      if (requestedTab === 'blogs') {
-        setActiveTab('blogs');
-      }
-
+      const sessionEmail = (session?.user?.email || '').toLowerCase();
+      const canAccessBlogs = Boolean(session) && sessionEmail !== 'fahad@gmail.com';
       const legacyAuth = sessionStorage.getItem('adminAuth') === 'true';
 
-      if (session) {
+      if (canAccessBlogs && session) {
         setHasSupabaseSession(true);
-        setAdminEmail(session.user.email || 'fahad@gmail.com');
+        setAdminEmail(session.user.email || 'Admin');
         setIsAuthenticated(true);
         sessionStorage.setItem('adminAuth', 'true');
+        if (requestedTab === 'blogs') {
+          setActiveTab('blogs');
+        }
         fetchInquiries();
         fetchBlogs();
-      } else if (legacyAuth) {
+      } else if (legacyAuth || session) {
         setHasSupabaseSession(false);
+        setAdminEmail('fahad@gmail.com');
+        setActiveTab('inquiries');
         setIsAuthenticated(true);
         fetchInquiries();
-        fetchBlogs();
       } else {
         setLoading(false);
       }
@@ -103,31 +105,38 @@ export default function AdminPanel() {
     const normalizedEmail = emailInput.trim();
 
     try {
+      // Legacy Inquiries-only login: never displays the Blogs section
+      if (normalizedEmail.toLowerCase() === 'fahad@gmail.com' && passwordInput === 'AFSafs@123') {
+        await supabase.auth.signOut();
+        setHasSupabaseSession(false);
+        setActiveTab('inquiries');
+        setAdminEmail('fahad@gmail.com');
+        setIsAuthenticated(true);
+        sessionStorage.setItem('adminAuth', 'true');
+        setLoading(true);
+        fetchInquiries();
+        return;
+      }
+
       const { data, error } = await supabase.auth.signInWithPassword({
         email: normalizedEmail,
         password: passwordInput,
       });
 
       if (!error && data.session) {
-        setHasSupabaseSession(true);
-        setAdminEmail(data.session.user.email || normalizedEmail);
+        const loggedInEmail = data.session.user.email || normalizedEmail;
+        const canAccessBlogs = loggedInEmail.toLowerCase() !== 'fahad@gmail.com';
+        setHasSupabaseSession(canAccessBlogs);
+        setAdminEmail(loggedInEmail);
         setIsAuthenticated(true);
         sessionStorage.setItem('adminAuth', 'true');
         setLoading(true);
         fetchInquiries();
-        fetchBlogs();
-        return;
-      }
-
-      // Preserve existing inquiries portal login if Supabase Auth user hasn't been added yet
-      if (normalizedEmail === 'fahad@gmail.com' && passwordInput === 'AFSafs@123') {
-        setHasSupabaseSession(false);
-        setAdminEmail(normalizedEmail);
-        setIsAuthenticated(true);
-        sessionStorage.setItem('adminAuth', 'true');
-        setLoading(true);
-        fetchInquiries();
-        fetchBlogs();
+        if (canAccessBlogs) {
+          fetchBlogs();
+        } else {
+          setActiveTab('inquiries');
+        }
         return;
       }
 
@@ -141,6 +150,8 @@ export default function AdminPanel() {
     await supabase.auth.signOut();
     setIsAuthenticated(false);
     setHasSupabaseSession(false);
+    setActiveTab('inquiries');
+    setBlogs([]);
     sessionStorage.removeItem('adminAuth');
     setEmailInput('');
     setPasswordInput('');
@@ -341,23 +352,25 @@ export default function AdminPanel() {
               </span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab('blogs')}
-              className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition-all ${
-                activeTab === 'blogs'
-                  ? 'bg-accent/10 text-accent border-accent/20 shadow-sm'
-                  : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
-              }`}
-            >
-              <BookOpen size={16} />
-              <span>Blogs</span>
-              <span className={`text-[11px] py-0.5 px-2 rounded-full ${
-                activeTab === 'blogs' ? 'bg-accent text-white' : 'bg-gray-200 text-gray-700'
-              }`}>
-                {blogs.length}
-              </span>
-            </button>
+            {hasSupabaseSession && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('blogs')}
+                className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition-all ${
+                  activeTab === 'blogs'
+                    ? 'bg-accent/10 text-accent border-accent/20 shadow-sm'
+                    : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+                }`}
+              >
+                <BookOpen size={16} />
+                <span>Blogs</span>
+                <span className={`text-[11px] py-0.5 px-2 rounded-full ${
+                  activeTab === 'blogs' ? 'bg-accent text-white' : 'bg-gray-200 text-gray-700'
+                }`}>
+                  {blogs.length}
+                </span>
+              </button>
+            )}
           </div>
 
           <Link
@@ -393,23 +406,25 @@ export default function AdminPanel() {
               </span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab('blogs')}
-              className={`w-full flex items-center gap-3 font-bold px-4 py-3 rounded-xl border transition-all ${
-                activeTab === 'blogs'
-                  ? 'bg-accent/10 text-accent border-accent/20 shadow-sm'
-                  : 'bg-transparent text-gray-600 border-transparent hover:bg-gray-50 hover:text-primary'
-              }`}
-            >
-              <BookOpen size={20} />
-              <span>Blogs</span>
-              <span className={`ml-auto text-xs py-0.5 px-2 rounded-full shadow-sm ${
-                activeTab === 'blogs' ? 'bg-accent text-white' : 'bg-gray-100 text-gray-600'
-              }`}>
-                {blogs.length}
-              </span>
-            </button>
+            {hasSupabaseSession && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('blogs')}
+                className={`w-full flex items-center gap-3 font-bold px-4 py-3 rounded-xl border transition-all ${
+                  activeTab === 'blogs'
+                    ? 'bg-accent/10 text-accent border-accent/20 shadow-sm'
+                    : 'bg-transparent text-gray-600 border-transparent hover:bg-gray-50 hover:text-primary'
+                }`}
+              >
+                <BookOpen size={20} />
+                <span>Blogs</span>
+                <span className={`ml-auto text-xs py-0.5 px-2 rounded-full shadow-sm ${
+                  activeTab === 'blogs' ? 'bg-accent text-white' : 'bg-gray-100 text-gray-600'
+                }`}>
+                  {blogs.length}
+                </span>
+              </button>
+            )}
           </nav>
           
           <div className="pt-6 border-t border-gray-100 pb-2">
@@ -422,7 +437,7 @@ export default function AdminPanel() {
         {/* Dashboard Area */}
         <div className="flex-1 min-w-0 p-4 sm:p-6 md:p-10 overflow-y-auto">
           <div className="max-w-6xl mx-auto">
-            {activeTab === 'blogs' ? (
+            {hasSupabaseSession && activeTab === 'blogs' ? (
               <AdminBlogsManager
                 blogs={blogs}
                 loading={blogsLoading}

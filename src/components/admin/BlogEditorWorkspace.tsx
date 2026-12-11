@@ -198,8 +198,8 @@ export default function BlogEditorWorkspace({
         data: { session },
       } = await supabase.auth.getSession();
 
-      const legacyAuth = window.sessionStorage.getItem("adminAuth") === "true";
-      const isAuth = Boolean(session) || legacyAuth;
+      const sessionEmail = (session?.user?.email || "").toLowerCase();
+      const isAuth = Boolean(session) && sessionEmail !== "fahad@gmail.com";
 
       if (!active) return;
 
@@ -211,7 +211,7 @@ export default function BlogEditorWorkspace({
       }
 
       setIsAuthenticated(true);
-      setHasSupabaseSession(Boolean(session));
+      setHasSupabaseSession(true);
 
       if (mode === "edit" && slug) {
         const result = await fetchBlogBySlugAdmin(slug);
