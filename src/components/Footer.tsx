@@ -25,7 +25,7 @@ export default function Footer() {
             <li><Link href="/about-us" className="text-gray-400 hover:text-accent transition-colors flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-accent"></div> About Us</Link></li>
             <li><Link href="/services" className="text-gray-400 hover:text-accent transition-colors flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-accent"></div> Our Services</Link></li>
             <li><Link href="/blogs" className="text-gray-400 hover:text-accent transition-colors flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-accent"></div> Blogs</Link></li>
-            <li><Link href="/services/tax" className="text-gray-400 hover:text-accent transition-colors flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-accent"></div> Tax Planning</Link></li>
+            <li><Link href="/services/tax-management" className="text-gray-400 hover:text-accent transition-colors flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-accent"></div> Tax Planning</Link></li>
             <li><Link href="/contact" className="text-gray-400 hover:text-accent transition-colors flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-accent"></div> Contact Us</Link></li>
           </ul>
         </div>
@@ -34,10 +34,10 @@ export default function Footer() {
           <h3 className="text-lg font-bold mb-6 text-white">Our Services</h3>
           <ul className="flex flex-col gap-4">
             <li><Link href="/services/accounting-services" className="text-gray-400 hover:text-accent transition-colors flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-accent"></div> Corporate Accounting</Link></li>
-            <li><Link href="/services/payroll" className="text-gray-400 hover:text-accent transition-colors flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-accent"></div> Payroll Services</Link></li>
-            <li><Link href="/services/consultancy" className="text-gray-400 hover:text-accent transition-colors flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-accent"></div> CFO Advisory</Link></li>
-            <li><Link href="/services/fraud" className="text-gray-400 hover:text-accent transition-colors flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-accent"></div> Fraud Protection</Link></li>
-            <li><Link href="/services/financials" className="text-gray-400 hover:text-accent transition-colors flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-accent"></div> Business Valuation</Link></li>
+            <li><Link href="/services/payroll-management" className="text-gray-400 hover:text-accent transition-colors flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-accent"></div> Payroll Services</Link></li>
+            <li><Link href="/services/financial-consultancy" className="text-gray-400 hover:text-accent transition-colors flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-accent"></div> CFO Advisory</Link></li>
+            <li><Link href="/services/fraud-protection" className="text-gray-400 hover:text-accent transition-colors flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-accent"></div> Fraud Protection</Link></li>
+            <li><Link href="/services/financials-and-reporting" className="text-gray-400 hover:text-accent transition-colors flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-accent"></div> Business Valuation</Link></li>
           </ul>
         </div>
 

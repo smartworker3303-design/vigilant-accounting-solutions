@@ -5,7 +5,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: ['/admin-panel/', '/api/', '/blogs/edit/', '/blogs/new'],
+      disallow: ['/admin-panel/', '/api/', '/blogs/edit/', '/blogs/new', '/sameer', '/main'],
     },
     sitemap: 'https://vasbpo.net/sitemap.xml',
   }
