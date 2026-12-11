@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Mail, Phone, Building2, Clock, CheckCircle2, Search, Filter, Lock, User, LogOut, ChevronDown, ChevronUp, Trash2, CornerUpRight, BookOpen } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import AdminBlogsManager from '../../components/admin/AdminBlogsManager';
-import { deletePreviewBlog, INITIAL_PREVIEW_BLOGS, loadPreviewBlogs } from '../../lib/blogPreviewStore';
+import { deleteBlogPostAdmin, fetchAllBlogsAdmin } from '../../lib/blogs';
 import type { BlogPost } from '../../types/blog';
 
 // Define the shape of our data
@@ -24,8 +24,14 @@ interface Inquiry {
 
 export default function AdminPanel() {
   const [activeTab, setActiveTab] = useState<'inquiries' | 'blogs'>('inquiries');
-  const [blogs, setBlogs] = useState<BlogPost[]>(INITIAL_PREVIEW_BLOGS);
+  const [blogs, setBlogs] = useState<BlogPost[]>([]);
+  const [blogsLoading, setBlogsLoading] = useState(false);
+  const [blogsTableMissing, setBlogsTableMissing] = useState(false);
+  const [blogsError, setBlogsError] = useState<string | null>(null);
+  const [hasSupabaseSession, setHasSupabaseSession] = useState(false);
+  const [adminEmail, setAdminEmail] = useState('fahad@gmail.com');
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isSigningIn, setIsSigningIn] = useState(false);
   const [emailInput, setEmailInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
   const [loginError, setLoginError] = useState('');
@@ -37,39 +43,104 @@ export default function AdminPanel() {
   const [filterStatus, setFilterStatus] = useState<'all' | 'new' | 'replied'>('all');
   const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
 
+  const fetchBlogs = async () => {
+    setBlogsLoading(true);
+    setBlogsError(null);
+    const result = await fetchAllBlogsAdmin();
+    setBlogs(result.blogs);
+    setBlogsTableMissing(result.tableMissing);
+    setBlogsError(result.error);
+    setBlogsLoading(false);
+  };
+
   // Check authentication and requested tab on mount
   useEffect(() => {
-    const requestedTab = new URLSearchParams(window.location.search).get('tab');
-    if (requestedTab === 'blogs') {
-      setActiveTab('blogs');
+    let active = true;
+
+    async function initPortal() {
+      const requestedTab = new URLSearchParams(window.location.search).get('tab');
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!active) return;
+
+      if (requestedTab === 'blogs') {
+        setActiveTab('blogs');
+      }
+
+      const legacyAuth = sessionStorage.getItem('adminAuth') === 'true';
+
+      if (session) {
+        setHasSupabaseSession(true);
+        setAdminEmail(session.user.email || 'fahad@gmail.com');
+        setIsAuthenticated(true);
+        sessionStorage.setItem('adminAuth', 'true');
+        fetchInquiries();
+        fetchBlogs();
+      } else if (legacyAuth) {
+        setHasSupabaseSession(false);
+        setIsAuthenticated(true);
+        fetchInquiries();
+        fetchBlogs();
+      } else {
+        setLoading(false);
+      }
     }
 
-    setBlogs(loadPreviewBlogs());
+    initPortal();
 
-    const authStatus = sessionStorage.getItem('adminAuth');
-    if (authStatus === 'true') {
-      setIsAuthenticated(true);
-      fetchInquiries();
-    } else {
-      setLoading(false);
-    }
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (emailInput === 'fahad@gmail.com' && passwordInput === 'AFSafs@123') {
-      setIsAuthenticated(true);
-      sessionStorage.setItem('adminAuth', 'true');
-      setLoginError('');
-      setLoading(true);
-      fetchInquiries();
-    } else {
+    setLoginError('');
+    setIsSigningIn(true);
+
+    const normalizedEmail = emailInput.trim();
+
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: normalizedEmail,
+        password: passwordInput,
+      });
+
+      if (!error && data.session) {
+        setHasSupabaseSession(true);
+        setAdminEmail(data.session.user.email || normalizedEmail);
+        setIsAuthenticated(true);
+        sessionStorage.setItem('adminAuth', 'true');
+        setLoading(true);
+        fetchInquiries();
+        fetchBlogs();
+        return;
+      }
+
+      // Preserve existing inquiries portal login if Supabase Auth user hasn't been added yet
+      if (normalizedEmail === 'fahad@gmail.com' && passwordInput === 'AFSafs@123') {
+        setHasSupabaseSession(false);
+        setAdminEmail(normalizedEmail);
+        setIsAuthenticated(true);
+        sessionStorage.setItem('adminAuth', 'true');
+        setLoading(true);
+        fetchInquiries();
+        fetchBlogs();
+        return;
+      }
+
       setLoginError('Invalid Administrator credentials. Please try again.');
+    } finally {
+      setIsSigningIn(false);
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
     setIsAuthenticated(false);
+    setHasSupabaseSession(false);
     sessionStorage.removeItem('adminAuth');
     setEmailInput('');
     setPasswordInput('');
@@ -133,8 +204,12 @@ export default function AdminPanel() {
     return i.status === filterStatus;
   });
 
-  const handleDeleteBlog = (id: string) => {
-    setBlogs(deletePreviewBlog(id));
+  const handleDeleteBlog = async (id: string) => {
+    const result = await deleteBlogPostAdmin(id);
+    if (result.success) {
+      setBlogs(prev => prev.filter(b => b.id !== id));
+    }
+    return result;
   };
 
   const newInquiriesCount = inquiries.filter(i => i.status === 'new').length;
@@ -196,9 +271,10 @@ export default function AdminPanel() {
 
             <button 
               type="submit" 
-              className="w-full bg-primary hover:bg-primary-dark text-white font-extrabold text-lg py-4 rounded-xl shadow-lg shadow-primary/20 transition-all group active:scale-[0.98]"
+              disabled={isSigningIn}
+              className="w-full bg-primary hover:bg-primary-dark disabled:opacity-60 text-white font-extrabold text-lg py-4 rounded-xl shadow-lg shadow-primary/20 transition-all group active:scale-[0.98]"
             >
-              Sign In Securely
+              {isSigningIn ? 'Signing In...' : 'Sign In Securely'}
             </button>
             
             <div className="text-center pt-4">
@@ -227,11 +303,11 @@ export default function AdminPanel() {
           
           <div className="flex items-center gap-3 sm:gap-6 shrink-0">
             <div className="hidden md:flex items-center gap-3">
-               <div className="w-10 h-10 bg-accent rounded-full flex items-center justify-center text-white font-bold shadow-lg">
-                 F
+               <div className="w-10 h-10 bg-accent rounded-full flex items-center justify-center text-white font-bold shadow-lg uppercase">
+                 {adminEmail.charAt(0) || 'A'}
                </div>
                <div>
-                 <p className="text-white text-sm font-bold leading-tight">fahad@gmail.com</p>
+                 <p className="text-white text-sm font-bold leading-tight">{adminEmail}</p>
                  <p className="text-gray-400 text-[11px] uppercase tracking-wider font-bold mt-0.5">Administrator</p>
                </div>
             </div>
@@ -349,6 +425,11 @@ export default function AdminPanel() {
             {activeTab === 'blogs' ? (
               <AdminBlogsManager
                 blogs={blogs}
+                loading={blogsLoading}
+                tableMissing={blogsTableMissing}
+                needsAuthSession={!hasSupabaseSession}
+                errorMessage={blogsError}
+                onRefresh={fetchBlogs}
                 onDeleteBlog={handleDeleteBlog}
               />
             ) : (

@@ -2,14 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import BlogsFeedClient from "@/components/blogs/BlogsFeedClient";
+import { fetchPublishedBlogs } from "@/lib/blogs";
 import {
   ArrowRight,
-  BookOpen,
   Calculator,
   Receipt,
   ShieldCheck,
   TrendingUp,
 } from "lucide-react";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Blogs",
@@ -66,7 +69,9 @@ const blogTopics = [
   },
 ];
 
-export default function BlogsPage() {
+export default async function BlogsPage() {
+  const { blogs } = await fetchPublishedBlogs();
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Blog",
@@ -172,31 +177,7 @@ export default function BlogsPage() {
             </p>
           </div>
 
-          <div className="bg-gray-50 border border-gray-200 rounded-[2rem] p-10 md:p-16 text-center max-w-4xl mx-auto shadow-sm">
-            <div className="w-16 h-16 rounded-2xl bg-accent/10 text-accent flex items-center justify-center mx-auto mb-6">
-              <BookOpen size={32} />
-            </div>
-            <h3 className="text-2xl md:text-3xl font-extrabold text-primary mb-4">
-              Our First Articles Are Publishing Soon
-            </h3>
-            <p className="text-gray-600 text-lg leading-relaxed max-w-2xl mx-auto mb-8">
-              We are preparing in-depth, practical guides on corporate tax planning, bookkeeping workflows, payroll compliance, and virtual CFO strategies. Check back shortly for our upcoming releases.
-            </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Link
-                href="/services"
-                className="bg-accent hover:bg-accent-hover text-white px-8 py-3.5 rounded-lg font-bold transition-all shadow-lg shadow-accent/20 inline-flex items-center gap-2"
-              >
-                Explore Our Services <ArrowRight size={18} />
-              </Link>
-              <Link
-                href="/contact"
-                className="bg-white hover:bg-gray-100 text-primary border border-gray-300 px-8 py-3.5 rounded-lg font-bold transition-all"
-              >
-                Ask an Expert
-              </Link>
-            </div>
-          </div>
+          <BlogsFeedClient blogs={blogs} />
         </div>
       </section>
 

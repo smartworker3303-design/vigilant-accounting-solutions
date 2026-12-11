@@ -1,12 +1,23 @@
 import { MetadataRoute } from 'next'
 import { services } from './services/data'
+import { fetchPublishedBlogSitemapEntries } from '@/lib/blogs'
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const dynamic = 'force-dynamic'
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const serviceEntries: MetadataRoute.Sitemap = services.map((service) => ({
     url: `https://vasbpo.net/services/${service.slug}`,
     lastModified: new Date(),
     changeFrequency: 'monthly',
     priority: 0.7,
+  }))
+
+  const publishedBlogs = await fetchPublishedBlogSitemapEntries()
+  const blogEntries: MetadataRoute.Sitemap = publishedBlogs.map((blog) => ({
+    url: `https://vasbpo.net/blogs/${blog.slug}`,
+    lastModified: blog.lastModified,
+    changeFrequency: 'weekly',
+    priority: 0.8,
   }))
 
   return [
@@ -53,5 +64,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.4,
     },
     ...serviceEntries,
+    ...blogEntries,
   ]
 }

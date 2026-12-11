@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useRef, useState, useSyncExternalStore } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   ArrowLeft,
   Bold,
   CheckCircle2,
@@ -34,14 +35,15 @@ import {
   type BlogPost,
   type BlogStatus,
 } from "@/types/blog";
+import { supabase } from "@/lib/supabase";
 import {
-  findPreviewBlogBySlug,
+  fetchBlogBySlugAdmin,
   getBlogReadingTimeMinutes,
   getBlogWordCount,
-  loadPreviewBlogs,
+  saveBlogPostAdmin,
   slugifyBlogTitle,
-  upsertPreviewBlog,
-} from "@/lib/blogPreviewStore";
+  uploadBlogImageToSupabase,
+} from "@/lib/blogs";
 import BlogArticlePreview from "./BlogArticlePreview";
 
 interface BlogEditorWorkspaceProps {
@@ -71,15 +73,20 @@ const STATUS_DROPDOWN_OPTIONS: { value: BlogStatus; label: string }[] = [
   { value: "draft", label: "Draft" },
 ];
 
-function readImageFromDevice(file: File): Promise<string> {
+function prepareDeviceImage(
+  file: File
+): Promise<{ uploadFile: File; fallbackDataUrl: string }> {
   return new Promise((resolve, reject) => {
     if (!file.type.startsWith("image/")) {
-      reject(new Error("Please select a valid image file (PNG, JPG, WebP, or GIF)."));
+      reject(
+        new Error("Please select a valid image file (PNG, JPG, WebP, or GIF).")
+      );
       return;
     }
 
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error("Could not read the selected image file."));
+    reader.onerror = () =>
+      reject(new Error("Could not read the selected image file."));
     reader.onload = () => {
       const dataUrl = reader.result;
       if (typeof dataUrl !== "string") {
@@ -88,12 +95,13 @@ function readImageFromDevice(file: File): Promise<string> {
       }
 
       if (file.type === "image/svg+xml" || file.size <= 250 * 1024) {
-        resolve(dataUrl);
+        resolve({ uploadFile: file, fallbackDataUrl: dataUrl });
         return;
       }
 
       const img = new Image();
-      img.onerror = () => resolve(dataUrl);
+      img.onerror = () =>
+        resolve({ uploadFile: file, fallbackDataUrl: dataUrl });
       img.onload = () => {
         const maxWidth = 1200;
         const scale = img.width > maxWidth ? maxWidth / img.width : 1;
@@ -102,11 +110,30 @@ function readImageFromDevice(file: File): Promise<string> {
         canvas.height = Math.round(img.height * scale);
         const ctx = canvas.getContext("2d");
         if (!ctx) {
-          resolve(dataUrl);
+          resolve({ uploadFile: file, fallbackDataUrl: dataUrl });
           return;
         }
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/jpeg", 0.82));
+        const compressedUrl = canvas.toDataURL("image/jpeg", 0.82);
+
+        canvas.toBlob(
+          (blob) => {
+            if (!blob) {
+              resolve({ uploadFile: file, fallbackDataUrl: compressedUrl });
+              return;
+            }
+            const cleanBaseName = file.name.replace(/\.[^.]+$/, "");
+            const compressedFile = new File([blob], `${cleanBaseName}.jpg`, {
+              type: "image/jpeg",
+            });
+            resolve({
+              uploadFile: compressedFile,
+              fallbackDataUrl: compressedUrl,
+            });
+          },
+          "image/jpeg",
+          0.82
+        );
       };
       img.src = dataUrl;
     };
@@ -151,21 +178,77 @@ function blogToFormState(blog: BlogPost): BlogFormState {
   };
 }
 
-function subscribeNoop() {
-  return () => {};
-}
-
 export default function BlogEditorWorkspace({
   mode,
   slug,
 }: BlogEditorWorkspaceProps) {
-  const isClient = useSyncExternalStore(
-    subscribeNoop,
-    () => true,
-    () => false
-  );
+  const [loading, setLoading] = useState(true);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [hasSupabaseSession, setHasSupabaseSession] = useState(false);
+  const [initialBlog, setInitialBlog] = useState<BlogPost | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [tableMissing, setTableMissing] = useState(false);
+  const [notFoundError, setNotFoundError] = useState(false);
 
-  if (!isClient) {
+  useEffect(() => {
+    let active = true;
+
+    async function loadWorkspace() {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      const legacyAuth = window.sessionStorage.getItem("adminAuth") === "true";
+      const isAuth = Boolean(session) || legacyAuth;
+
+      if (!active) return;
+
+      if (!isAuth) {
+        setIsAuthenticated(false);
+        setHasSupabaseSession(false);
+        setLoading(false);
+        return;
+      }
+
+      setIsAuthenticated(true);
+      setHasSupabaseSession(Boolean(session));
+
+      if (mode === "edit" && slug) {
+        const result = await fetchBlogBySlugAdmin(slug);
+        if (!active) return;
+
+        if (result.tableMissing) {
+          setTableMissing(true);
+          setLoading(false);
+          return;
+        }
+
+        if (result.error) {
+          setLoadError(result.error);
+          setLoading(false);
+          return;
+        }
+
+        if (!result.blog) {
+          setNotFoundError(true);
+          setLoading(false);
+          return;
+        }
+
+        setInitialBlog(result.blog);
+      }
+
+      setLoading(false);
+    }
+
+    loadWorkspace();
+
+    return () => {
+      active = false;
+    };
+  }, [mode, slug]);
+
+  if (loading) {
     return (
       <div className="min-h-screen border-t-[8px] border-accent bg-gray-50 flex items-center justify-center p-4">
         <div className="w-12 h-12 border-4 border-gray-200 border-t-accent rounded-full animate-spin"></div>
@@ -173,7 +256,6 @@ export default function BlogEditorWorkspace({
     );
   }
 
-  const isAuthenticated = window.sessionStorage.getItem("adminAuth") === "true";
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen border-t-[8px] border-accent bg-gray-50 flex items-center justify-center p-4">
@@ -198,10 +280,34 @@ export default function BlogEditorWorkspace({
     );
   }
 
-  const initialBlog =
-    mode === "edit" && slug ? findPreviewBlogBySlug(slug) ?? null : null;
+  if (tableMissing || loadError) {
+    return (
+      <div className="min-h-screen border-t-[8px] border-accent bg-gray-50 flex items-center justify-center p-4">
+        <div className="max-w-lg w-full bg-white rounded-3xl shadow-xl border border-gray-100 p-8 sm:p-10 text-center space-y-5">
+          <div className="w-16 h-16 bg-amber-50 text-amber-600 rounded-2xl mx-auto flex items-center justify-center">
+            <AlertTriangle size={28} />
+          </div>
+          <h1 className="text-2xl font-black text-primary">
+            {tableMissing ? "Supabase Blogs Table Not Found" : "Unable to Load Blog"}
+          </h1>
+          <p className="text-gray-600 text-sm sm:text-base font-medium leading-relaxed">
+            {tableMissing
+              ? "Please run supabase/blogs_schema.sql in your Supabase SQL Editor first to create the blogs table and storage bucket."
+              : loadError}
+          </p>
+          <Link
+            href="/admin-panel?tab=blogs"
+            className="w-full inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark text-white font-bold px-6 py-3.5 rounded-xl transition-all"
+          >
+            <ArrowLeft size={18} />
+            Back to Blogs List
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
-  if (mode === "edit" && !initialBlog) {
+  if (mode === "edit" && notFoundError) {
     return (
       <div className="min-h-screen border-t-[8px] border-accent bg-gray-50 flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-white rounded-3xl shadow-xl border border-gray-100 p-8 sm:p-10 text-center space-y-5">
@@ -230,33 +336,20 @@ export default function BlogEditorWorkspace({
       mode={mode}
       slug={slug}
       initialBlog={initialBlog}
+      hasSupabaseSession={hasSupabaseSession}
     />
   );
-}
-
-function ensureUniqueSlug(
-  rawBase: string,
-  currentId: string | undefined,
-  allBlogs: BlogPost[]
-): string {
-  const base = slugifyBlogTitle(rawBase) || `blog-${Date.now()}`;
-  const isTaken = (candidate: string) =>
-    allBlogs.some((b) => b.slug === candidate && b.id !== currentId);
-
-  if (!isTaken(base)) return base;
-
-  let counter = 2;
-  while (isTaken(`${base}-${counter}`)) {
-    counter += 1;
-  }
-  return `${base}-${counter}`;
 }
 
 function BlogEditorForm({
   mode,
   slug,
   initialBlog,
-}: BlogEditorWorkspaceProps & { initialBlog: BlogPost | null }) {
+  hasSupabaseSession,
+}: BlogEditorWorkspaceProps & {
+  initialBlog: BlogPost | null;
+  hasSupabaseSession: boolean;
+}) {
   const router = useRouter();
 
   const [existingBlog, setExistingBlog] = useState<BlogPost | null>(initialBlog);
@@ -267,13 +360,15 @@ function BlogEditorForm({
   const [failedCoverUrl, setFailedCoverUrl] = useState<string | null>(null);
   const [selectedImageName, setSelectedImageName] = useState("");
   const [isProcessingImage, setIsProcessingImage] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [formError, setFormError] = useState("");
   const [saveMessage, setSaveMessage] = useState("");
 
   const contentTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
     window.sessionStorage.removeItem("adminAuth");
     router.push("/admin-panel");
   };
@@ -339,12 +434,21 @@ function BlogEditorForm({
     setFormError("");
     setIsProcessingImage(true);
     try {
-      const processedUrl = await readImageFromDevice(file);
+      const prepared = await prepareDeviceImage(file);
+      let imageUrl = prepared.fallbackDataUrl;
+
+      if (hasSupabaseSession) {
+        const uploaded = await uploadBlogImageToSupabase(prepared.uploadFile);
+        if (uploaded.url) {
+          imageUrl = uploaded.url;
+        }
+      }
+
       setFailedCoverUrl(null);
       setSelectedImageName(file.name);
       setForm((prev) => ({
         ...prev,
-        coverImageUrl: processedUrl,
+        coverImageUrl: imageUrl,
       }));
     } catch (err) {
       const msg =
@@ -356,7 +460,7 @@ function BlogEditorForm({
     }
   };
 
-  const handleSaveBlog = () => {
+  const handleSaveBlog = async () => {
     setFormError("");
     setSaveMessage("");
 
@@ -373,56 +477,49 @@ function BlogEditorForm({
       return;
     }
 
-    const allBlogs = loadPreviewBlogs();
-    const rawSlugBase =
-      mode === "edit" && existingBlog
-        ? existingBlog.slug
-        : slugifyBlogTitle(trimmedTitle);
-    const cleanSlug = ensureUniqueSlug(rawSlugBase, existingBlog?.id, allBlogs);
-
-    const nowIso = new Date().toISOString();
-    const trimmedExcerpt =
-      form.excerpt.trim() ||
-      trimmedContent.replace(/[#>*`[\]]/g, "").slice(0, 160).trim();
-
-    const blogPayload: BlogPost = {
-      id: existingBlog?.id ?? `blog-${Date.now()}`,
+    setIsSaving(true);
+    const result = await saveBlogPostAdmin({
+      id: existingBlog?.id,
       title: trimmedTitle,
-      slug: cleanSlug,
-      excerpt: trimmedExcerpt,
+      slug:
+        mode === "edit" && existingBlog
+          ? existingBlog.slug
+          : slugifyBlogTitle(trimmedTitle),
+      excerpt: form.excerpt,
       content: form.content,
       category: form.category,
       tags: parsedTags,
-      coverImageUrl: form.coverImageUrl.trim(),
-      authorName: form.authorName.trim() || "Vigilant Editorial Team",
-      authorRole: form.authorRole.trim() || "Accounting & Tax Advisor",
-      metaTitle: form.metaTitle.trim() || trimmedTitle,
-      metaDescription: form.metaDescription.trim() || trimmedExcerpt,
-      readingTimeMinutes,
+      coverImageUrl: form.coverImageUrl,
+      authorName: form.authorName,
+      authorRole: form.authorRole,
+      metaTitle: form.metaTitle,
+      metaDescription: form.metaDescription,
       status: targetStatus,
       isFeatured: form.isFeatured,
-      publishedAt:
-        targetStatus === "published"
-          ? existingBlog?.publishedAt || nowIso
-          : existingBlog?.publishedAt || null,
-      updatedAt: nowIso,
-    };
+      publishedAt: existingBlog?.publishedAt ?? null,
+    });
+    setIsSaving(false);
 
-    upsertPreviewBlog(blogPayload);
-    setExistingBlog(blogPayload);
-    setForm(blogToFormState(blogPayload));
+    if (result.error || !result.blog) {
+      setFormError(result.error || "Failed to update blog post in Supabase.");
+      return;
+    }
+
+    const saved = result.blog;
+    setExistingBlog(saved);
+    setForm(blogToFormState(saved));
 
     if (mode === "create") {
-      router.push(`/blogs/edit/${blogPayload.slug}`);
+      router.push(`/blogs/edit/${saved.slug}`);
       return;
     }
 
     setSaveMessage(
-      `Saved changes — Status set to ${BLOG_STATUS_META[targetStatus].label}.`
+      `Saved to Supabase — Status set to ${BLOG_STATUS_META[targetStatus].label}.`
     );
 
-    if (slug && cleanSlug !== slug) {
-      router.replace(`/blogs/edit/${cleanSlug}`);
+    if (slug && saved.slug !== slug) {
+      router.replace(`/blogs/edit/${saved.slug}`);
     }
   };
 
@@ -523,14 +620,25 @@ function BlogEditorForm({
 
               <button
                 type="button"
+                disabled={isSaving}
                 onClick={handleSaveBlog}
-                className="flex-1 sm:flex-none px-6 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-white font-bold text-xs sm:text-sm shadow-md shadow-accent/20 transition-all flex items-center justify-center gap-1.5"
+                className="flex-1 sm:flex-none px-6 py-2.5 rounded-xl bg-accent hover:bg-accent-hover disabled:opacity-60 text-white font-bold text-xs sm:text-sm shadow-md shadow-accent/20 transition-all flex items-center justify-center gap-1.5"
               >
                 <CheckCircle2 size={16} />
-                Update
+                {isSaving ? "Updating..." : "Update"}
               </button>
             </div>
           </div>
+
+          {!hasSupabaseSession && (
+            <div className="bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3.5 rounded-xl text-xs sm:text-sm font-medium flex items-start gap-2.5">
+              <AlertTriangle size={18} className="text-amber-600 shrink-0 mt-0.5" />
+              <span>
+                You are signed in using legacy portal access without a Supabase Auth session. Create an admin user under{" "}
+                <strong>Supabase Authentication &rarr; Users</strong> and sign in again so Supabase Row Level Security allows saving changes.
+              </span>
+            </div>
+          )}
 
           {/* Error / Success Banners */}
           {formError && (
