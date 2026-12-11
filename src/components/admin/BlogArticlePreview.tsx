@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { Calendar, Clock, User, Image as ImageIcon } from "lucide-react";
-import type { BlogCategory, BlogStatus } from "@/types/blog";
+import { BLOG_STATUS_META, type BlogCategory, type BlogStatus } from "@/types/blog";
 
 interface BlogArticlePreviewProps {
   title: string;
@@ -194,13 +194,9 @@ export default function BlogArticlePreview({
             {category}
           </span>
           <span
-            className={`text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full ${
-              status === "published"
-                ? "bg-green-50 text-green-700 border border-green-200"
-                : "bg-amber-50 text-amber-700 border border-amber-200"
-            }`}
+            className={`text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full ${BLOG_STATUS_META[status].badgeClassName}`}
           >
-            {status === "published" ? "Published" : "Draft"}
+            {BLOG_STATUS_META[status].label}
           </span>
           <span className="text-xs font-mono text-gray-400 break-all">
             /blogs/{slug || "untitled-post"}

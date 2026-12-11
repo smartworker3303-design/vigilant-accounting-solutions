@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Mail, Phone, Building2, Clock, CheckCircle2, Search, Filter, Lock, User, LogOut, ChevronDown, ChevronUp, Trash2, CornerUpRight, BookOpen } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import AdminBlogsManager from '../../components/admin/AdminBlogsManager';
+import { deletePreviewBlog, INITIAL_PREVIEW_BLOGS, loadPreviewBlogs } from '../../lib/blogPreviewStore';
 import type { BlogPost } from '../../types/blog';
 
 // Define the shape of our data
@@ -21,47 +22,6 @@ interface Inquiry {
   created_at: string;
 }
 
-const INITIAL_PREVIEW_BLOGS: BlogPost[] = [
-  {
-    id: 'preview-blog-1',
-    title: 'S-Corp vs. LLC: How Business Owners Save Thousands on Self-Employment Taxes',
-    slug: 's-corp-vs-llc-tax-savings-guide',
-    excerpt: 'Understand when electing S-Corp tax status makes financial sense, how reasonable compensation works, and how to avoid costly IRS compliance mistakes.',
-    content: `## Why Entity Structure Impacts Your Tax Bill\n\nChoosing between a standard single-member LLC and an S-Corporation tax election is one of the highest-impact tax planning decisions a growing business owner can make.\n\n### How Standard LLC Taxation Works\n\nBy default, net profits from a single-member LLC pass through to your personal tax return and are subject to both income tax and self-employment tax.\n\n### Key Advantages of S-Corp Election\n\n- Split earnings between a reasonable W-2 salary and owner distributions\n- Reduce self-employment tax exposure on qualifying distributions\n- Maintain structured payroll and clean corporate bookkeeping\n\n> Always review entity elections with a qualified CPA before filing Form 2553 so payroll compliance and state taxes are properly modeled.`,
-    category: 'Tax Strategy & Compliance',
-    tags: ['tax planning', 's-corp', 'llc', 'small business'],
-    coverImageUrl: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?q=80&w=1200&auto=format&fit=crop',
-    authorName: 'Vigilant Editorial Team',
-    authorRole: 'Senior Accounting & Tax Advisor',
-    metaTitle: 'S-Corp vs. LLC Tax Savings Guide (2026) | Vigilant Accounting',
-    metaDescription: 'Learn when electing S-Corp status lowers self-employment taxes for LLC owners, including reasonable salary rules and payroll tips.',
-    readingTimeMinutes: 3,
-    status: 'published',
-    isFeatured: true,
-    publishedAt: '2026-12-10T10:00:00.000Z',
-    updatedAt: '2026-12-10T10:00:00.000Z',
-  },
-  {
-    id: 'preview-blog-2',
-    title: 'Monthly Bookkeeping Close Checklist for Fast-Growing Companies',
-    slug: 'monthly-bookkeeping-close-checklist',
-    excerpt: 'A practical 7-step month-end reconciliation framework to keep your general ledger audit-ready and uncover cash flow leaks early.',
-    content: `## Build Predictable Month-End Financial Clarity\n\nWaiting until tax season to clean up your books hides cash flow issues and delays strategic decisions. A disciplined monthly close keeps every statement reliable.\n\n### Core Steps to Complete Every Month\n\n- Reconcile all business bank and credit card accounts\n- Review accounts receivable aging and follow up on overdue invoices\n- Verify vendor bills against purchase orders to prevent duplicate payments\n- Compare actual expenses against your monthly budget`,
-    category: 'Bookkeeping & Reporting',
-    tags: ['bookkeeping', 'month-end close', 'cash flow'],
-    coverImageUrl: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?q=80&w=1200&auto=format&fit=crop',
-    authorName: 'Vigilant Editorial Team',
-    authorRole: 'Controller & Bookkeeping Lead',
-    metaTitle: 'Monthly Bookkeeping Close Checklist | Vigilant Accounting',
-    metaDescription: 'Follow our practical monthly bookkeeping close checklist to reconcile accounts, verify vendor invoices, and keep financial statements accurate.',
-    readingTimeMinutes: 2,
-    status: 'draft',
-    isFeatured: false,
-    publishedAt: null,
-    updatedAt: '2026-12-11T08:30:00.000Z',
-  },
-];
-
 export default function AdminPanel() {
   const [activeTab, setActiveTab] = useState<'inquiries' | 'blogs'>('inquiries');
   const [blogs, setBlogs] = useState<BlogPost[]>(INITIAL_PREVIEW_BLOGS);
@@ -77,8 +37,15 @@ export default function AdminPanel() {
   const [filterStatus, setFilterStatus] = useState<'all' | 'new' | 'replied'>('all');
   const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
 
-  // Check authentication on mount
+  // Check authentication and requested tab on mount
   useEffect(() => {
+    const requestedTab = new URLSearchParams(window.location.search).get('tab');
+    if (requestedTab === 'blogs') {
+      setActiveTab('blogs');
+    }
+
+    setBlogs(loadPreviewBlogs());
+
     const authStatus = sessionStorage.getItem('adminAuth');
     if (authStatus === 'true') {
       setIsAuthenticated(true);
@@ -166,32 +133,8 @@ export default function AdminPanel() {
     return i.status === filterStatus;
   });
 
-  const handleCreateBlog = (newBlog: BlogPost) => {
-    setBlogs(prev => [newBlog, ...prev]);
-  };
-
-  const handleUpdateBlog = (updatedBlog: BlogPost) => {
-    setBlogs(prev => prev.map(b => (b.id === updatedBlog.id ? updatedBlog : b)));
-  };
-
   const handleDeleteBlog = (id: string) => {
-    setBlogs(prev => prev.filter(b => b.id !== id));
-  };
-
-  const handleToggleBlogStatus = (id: string) => {
-    const nowIso = new Date().toISOString();
-    setBlogs(prev =>
-      prev.map(b => {
-        if (b.id !== id) return b;
-        const nextStatus = b.status === 'published' ? 'draft' : 'published';
-        return {
-          ...b,
-          status: nextStatus,
-          publishedAt: nextStatus === 'published' ? b.publishedAt || nowIso : b.publishedAt,
-          updatedAt: nowIso,
-        };
-      })
-    );
+    setBlogs(deletePreviewBlog(id));
   };
 
   const newInquiriesCount = inquiries.filter(i => i.status === 'new').length;
@@ -406,10 +349,7 @@ export default function AdminPanel() {
             {activeTab === 'blogs' ? (
               <AdminBlogsManager
                 blogs={blogs}
-                onCreateBlog={handleCreateBlog}
-                onUpdateBlog={handleUpdateBlog}
                 onDeleteBlog={handleDeleteBlog}
-                onToggleStatus={handleToggleBlogStatus}
               />
             ) : (
             <>
