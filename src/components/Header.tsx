@@ -24,6 +24,7 @@ export default function Header() {
           <Link href="/" className={pathname === '/' ? 'text-accent border-b-2 border-accent pb-1' : 'hover:text-accent transition-colors'}>Home</Link>
           <Link href="/about-us" className={pathname === '/about-us' ? 'text-accent border-b-2 border-accent pb-1' : 'hover:text-accent transition-colors'}>About Us</Link>
           <Link href="/services" className={pathname === '/services' ? 'text-accent border-b-2 border-accent pb-1' : 'hover:text-accent transition-colors'}>Services</Link>
+          <Link href="/blogs" className={pathname?.startsWith('/blogs') ? 'text-accent border-b-2 border-accent pb-1' : 'hover:text-accent transition-colors'}>Blogs</Link>
           <Link href="/contact" className={pathname === '/contact' ? 'text-accent border-b-2 border-accent pb-1' : 'hover:text-accent transition-colors'}>Contact</Link>
         </nav>
 
@@ -47,6 +48,7 @@ export default function Header() {
           <Link href="/" onClick={handleNavClick} className={`px-4 py-3 rounded-xl transition-colors ${pathname === '/' ? 'bg-accent/10 text-accent' : 'hover:bg-gray-50'}`}>Home</Link>
           <Link href="/about-us" onClick={handleNavClick} className={`px-4 py-3 rounded-xl transition-colors ${pathname === '/about-us' ? 'bg-accent/10 text-accent' : 'hover:bg-gray-50'}`}>About Us</Link>
           <Link href="/services" onClick={handleNavClick} className={`px-4 py-3 rounded-xl transition-colors ${pathname === '/services' ? 'bg-accent/10 text-accent' : 'hover:bg-gray-50'}`}>Services</Link>
+          <Link href="/blogs" onClick={handleNavClick} className={`px-4 py-3 rounded-xl transition-colors ${pathname?.startsWith('/blogs') ? 'bg-accent/10 text-accent' : 'hover:bg-gray-50'}`}>Blogs</Link>
           <Link href="/contact" onClick={handleNavClick} className={`px-4 py-3 rounded-xl transition-colors ${pathname === '/contact' ? 'bg-accent/10 text-accent' : 'hover:bg-gray-50'}`}>Contact</Link>
         </nav>
       </div>

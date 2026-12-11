@@ -24,6 +24,7 @@ export default function Footer() {
           <ul className="flex flex-col gap-4">
             <li><Link href="/about-us" className="text-gray-400 hover:text-accent transition-colors flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-accent"></div> About Us</Link></li>
             <li><Link href="/services" className="text-gray-400 hover:text-accent transition-colors flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-accent"></div> Our Services</Link></li>
+            <li><Link href="/blogs" className="text-gray-400 hover:text-accent transition-colors flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-accent"></div> Blogs</Link></li>
             <li><Link href="/services/tax" className="text-gray-400 hover:text-accent transition-colors flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-accent"></div> Tax Planning</Link></li>
             <li><Link href="/contact" className="text-gray-400 hover:text-accent transition-colors flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-accent"></div> Contact Us</Link></li>
           </ul>
@@ -63,8 +64,8 @@ export default function Footer() {
       <div className="container mx-auto max-w-7xl pt-8 border-t border-white/10 text-center text-gray-500 text-sm flex flex-col md:flex-row justify-between items-center">
         <p>&copy; {new Date().getFullYear()} Vigilant Accounting Solutions. All Rights Reserved.</p>
         <div className="flex gap-6 mt-4 md:mt-0 font-medium tracking-wide text-xs">
-          <Link href="#" className="hover:text-accent transition-colors uppercase">Privacy Policy</Link>
-          <Link href="#" className="hover:text-accent transition-colors uppercase">Terms of Service</Link>
+          <Link href="/privacy-policy" className="hover:text-accent transition-colors uppercase">Privacy Policy</Link>
+          <Link href="/terms-of-service" className="hover:text-accent transition-colors uppercase">Terms of Service</Link>
         </div>
       </div>
     </footer>
