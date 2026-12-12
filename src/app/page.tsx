@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { ChevronRight, ChevronLeft, CheckCircle2, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import Header from "@/components/Header";
@@ -12,14 +12,66 @@ const heroImages = [
   "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?q=80&w=2426&auto=format&fit=crop"
 ];
 
+const coreServices = [
+  {
+    title: "Bookkeeping",
+    description:
+      "We maintain pristine financial records, from AP/AR to general ledger maintenance, giving you clear visibility into your financial health at all times.",
+    image:
+      "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?q=80&w=1200&auto=format&fit=crop",
+    collapsedClassName:
+      "md:translate-x-[62%] md:-rotate-6 md:scale-[0.82] md:z-10 translate-y-6 scale-95 opacity-85",
+  },
+  {
+    title: "Tax Preparation",
+    description:
+      "Minimize liabilities and maximize returns with our expert tax strategies. We stay ahead of shifting tax codes so you don't have to.",
+    image:
+      "https://images.unsplash.com/photo-1586281380349-632531db7ed4?q=80&w=1200&auto=format&fit=crop",
+    collapsedClassName:
+      "md:translate-x-0 md:rotate-0 md:scale-[0.86] md:z-20 scale-95 opacity-90",
+  },
+  {
+    title: "CFO Services",
+    description:
+      "Gain high-level financial oversight without the full-time executive cost. Budgeting, forecasting, and strategic advisory.",
+    image:
+      "https://images.unsplash.com/photo-1460925895917-afdab827c52f?q=80&w=1200&auto=format&fit=crop",
+    collapsedClassName:
+      "md:-translate-x-[62%] md:rotate-6 md:scale-[0.82] md:z-30 -translate-y-6 scale-95 opacity-85",
+  },
+];
+
 export default function Home() {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [servicesInView, setServicesInView] = useState(false);
+  const [activeImageIndex, setActiveImageIndex] = useState<number | null>(null);
+  const servicesGridRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentImageIndex((prev) => (prev + 1) % heroImages.length);
     }, 2000);
     return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    const gridNode = servicesGridRef.current;
+    if (!gridNode) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setServicesInView(true);
+        } else if (entry.boundingClientRect.top > window.innerHeight) {
+          setServicesInView(false);
+        }
+      },
+      { threshold: 0.25 }
+    );
+
+    observer.observe(gridNode);
+    return () => observer.disconnect();
   }, []);
 
   const nextImage = () => setCurrentImageIndex((prev) => (prev + 1) % heroImages.length);
@@ -103,7 +155,7 @@ export default function Home() {
       </section>
 
       {/* Services Section */}
-      <section className="py-24 px-4 bg-primary-dark border-y border-primary">
+      <section className="py-24 px-4 bg-primary-dark border-y border-primary overflow-x-clip">
         <div className="container mx-auto">
           <div className="text-center mb-16">
             <span className="text-accent font-bold uppercase tracking-wider text-sm">What We Do</span>
@@ -111,81 +163,96 @@ export default function Home() {
             <div className="h-1.5 w-24 bg-accent mx-auto mt-6 rounded-full"></div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-7xl mx-auto">
-            {/* Service 1 - Bookkeeping */}
-            <div className="group bg-primary border border-gray-700/50 rounded-[2rem] p-8 md:p-10 hover:border-accent/40 shadow-xl hover:shadow-2xl hover:shadow-accent/10 transition-all duration-500 relative flex flex-col h-full z-10 overflow-hidden transform hover:-translate-y-1">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-accent/20 to-transparent rounded-bl-full -z-10 group-hover:scale-110 transition-transform duration-700"></div>
-              <div className="absolute bottom-0 right-0 w-full h-1 bg-gradient-to-r from-transparent via-accent/50 to-accent transform translate-x-full group-hover:translate-x-0 transition-transform duration-700"></div>
-              
-              <div className="w-16 h-16 bg-gray-800/80 rounded-2xl flex items-center justify-center mb-8 border border-gray-700/50 shadow-inner group-hover:border-accent/30 group-hover:bg-accent/10 transition-all duration-500">
-                <span className="text-3xl drop-shadow-md">📊</span>
-              </div>
-              
-              <h3 className="text-2xl font-bold text-white mb-4 group-hover:text-accent transition-colors duration-300">Bookkeeping</h3>
-              
-              <p className="text-gray-400 font-medium leading-relaxed mb-10 flex-grow text-lg">
-                We maintain pristine financial records, from AP/AR to general ledger maintenance, giving you clear visibility into your financial health at all times.
-              </p>
-              
-              <div className="mt-auto pt-6 border-t border-gray-800">
-                <Link href="/services" className="inline-flex items-center gap-3 text-white font-bold group-hover:text-accent transition-colors duration-300 text-[1.05rem]">
-                  View All Services 
-                  <div className="w-8 h-8 rounded-full bg-gray-800 flex items-center justify-center group-hover:bg-accent group-hover:text-white transition-all duration-300 transform group-hover:translate-x-2">
-                    <ChevronRight size={18} />
-                  </div>
-                </Link>
-              </div>
-            </div>
+          <div
+            ref={servicesGridRef}
+            className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-7xl mx-auto"
+          >
+            {coreServices.map((service, index) => {
+              const isExpanded = activeImageIndex === index;
+              const isRightmost = index === coreServices.length - 1;
 
-            {/* Service 2 - Tax Preparation */}
-            <div className="group bg-primary border border-gray-700/50 rounded-[2rem] p-8 md:p-10 hover:border-accent/40 shadow-xl hover:shadow-2xl hover:shadow-accent/10 transition-all duration-500 relative flex flex-col h-full z-10 overflow-hidden transform hover:-translate-y-1">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-accent/20 to-transparent rounded-bl-full -z-10 group-hover:scale-110 transition-transform duration-700"></div>
-              <div className="absolute bottom-0 right-0 w-full h-1 bg-gradient-to-r from-transparent via-accent/50 to-accent transform translate-x-full group-hover:translate-x-0 transition-transform duration-700"></div>
-              
-              <div className="w-16 h-16 bg-gray-800/80 rounded-2xl flex items-center justify-center mb-8 border border-gray-700/50 shadow-inner group-hover:border-accent/30 group-hover:bg-accent/10 transition-all duration-500">
-                <span className="text-3xl drop-shadow-md">📄</span>
-              </div>
-              
-              <h3 className="text-2xl font-bold text-white mb-4 group-hover:text-accent transition-colors duration-300">Tax Preparation</h3>
-              
-              <p className="text-gray-400 font-medium leading-relaxed mb-10 flex-grow text-lg">
-                Minimize liabilities and maximize returns with our expert tax strategies. We stay ahead of shifting tax codes so you don't have to.
-              </p>
-              
-              <div className="mt-auto pt-6 border-t border-gray-800">
-                <Link href="/services" className="inline-flex items-center gap-3 text-white font-bold group-hover:text-accent transition-colors duration-300 text-[1.05rem]">
-                  View All Services 
-                  <div className="w-8 h-8 rounded-full bg-gray-800 flex items-center justify-center group-hover:bg-accent group-hover:text-white transition-all duration-300 transform group-hover:translate-x-2">
-                    <ChevronRight size={18} />
+              return (
+                <div
+                  key={service.title}
+                  onMouseLeave={() => {
+                    if (isExpanded) setActiveImageIndex(null);
+                  }}
+                  className={`group bg-primary border border-gray-700/50 rounded-[2rem] p-8 md:p-10 hover:border-accent/40 shadow-xl hover:shadow-2xl hover:shadow-accent/10 transition-all duration-[850ms] ease-[cubic-bezier(0.22,1,0.36,1)] relative flex flex-col h-full hover:z-50 focus-within:z-50 ${
+                    isExpanded ? "z-50" : ""
+                  } ${
+                    servicesInView
+                      ? "md:translate-x-0 md:rotate-0 translate-y-0 scale-100 opacity-100 hover:-translate-y-1"
+                      : service.collapsedClassName
+                  }`}
+                >
+                  {/* Decorative background clipped inside rounded corners */}
+                  <div className="absolute inset-0 rounded-[2rem] overflow-hidden pointer-events-none -z-10">
+                    <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-accent/20 to-transparent rounded-bl-full group-hover:scale-110 transition-transform duration-700"></div>
+                    <div className="absolute bottom-0 right-0 w-full h-1 bg-gradient-to-r from-transparent via-accent/50 to-accent transform translate-x-full group-hover:translate-x-0 transition-transform duration-700"></div>
                   </div>
-                </Link>
-              </div>
-            </div>
 
-            {/* Service 3 - CFO Services */}
-            <div className="group bg-primary border border-gray-700/50 rounded-[2rem] p-8 md:p-10 hover:border-accent/40 shadow-xl hover:shadow-2xl hover:shadow-accent/10 transition-all duration-500 relative flex flex-col h-full z-10 overflow-hidden transform hover:-translate-y-1">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-accent/20 to-transparent rounded-bl-full -z-10 group-hover:scale-110 transition-transform duration-700"></div>
-              <div className="absolute bottom-0 right-0 w-full h-1 bg-gradient-to-r from-transparent via-accent/50 to-accent transform translate-x-full group-hover:translate-x-0 transition-transform duration-700"></div>
-              
-              <div className="w-16 h-16 bg-gray-800/80 rounded-2xl flex items-center justify-center mb-8 border border-gray-700/50 shadow-inner group-hover:border-accent/30 group-hover:bg-accent/10 transition-all duration-500">
-                <span className="text-3xl drop-shadow-md">💼</span>
-              </div>
-              
-              <h3 className="text-2xl font-bold text-white mb-4 group-hover:text-accent transition-colors duration-300">CFO Services</h3>
-              
-              <p className="text-gray-400 font-medium leading-relaxed mb-10 flex-grow text-lg">
-                Gain high-level financial oversight without the full-time executive cost. Budgeting, forecasting, and strategic advisory.
-              </p>
-              
-              <div className="mt-auto pt-6 border-t border-gray-800">
-                <Link href="/services" className="inline-flex items-center gap-3 text-white font-bold group-hover:text-accent transition-colors duration-300 text-[1.05rem]">
-                  View All Services 
-                  <div className="w-8 h-8 rounded-full bg-gray-800 flex items-center justify-center group-hover:bg-accent group-hover:text-white transition-all duration-300 transform group-hover:translate-x-2">
-                    <ChevronRight size={18} />
+                  {/* Icon-Sized Image Thumbnail with Real-Size Hover / Tap Preview */}
+                  <div className="relative w-16 h-16 mb-8 group/img">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setActiveImageIndex((prev) =>
+                          prev === index ? null : index
+                        )
+                      }
+                      aria-label={`View ${service.title} image in full size`}
+                      className="w-16 h-16 rounded-2xl overflow-hidden border-2 border-gray-700/60 shadow-inner bg-gray-800/80 group-hover/img:border-accent transition-all duration-300 block focus:outline-none focus:ring-2 focus:ring-accent"
+                    >
+                      <img
+                        src={service.image}
+                        alt={service.title}
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
+
+                    {/* Expanded Real-Size Image Popout */}
+                    <div
+                      onClick={() => setActiveImageIndex(null)}
+                      className={`absolute top-0 ${
+                        isRightmost
+                          ? "left-0 md:left-auto md:right-0 origin-top-left md:origin-top-right"
+                          : "left-0 origin-top-left"
+                      } w-[min(80vw,380px)] z-50 rounded-2xl bg-primary-dark border-2 border-accent p-1.5 shadow-2xl shadow-black/60 transition-all duration-300 ease-out ${
+                        isExpanded
+                          ? "scale-100 opacity-100 pointer-events-auto"
+                          : "scale-[0.2] opacity-0 pointer-events-none group-hover/img:scale-100 group-hover/img:opacity-100 group-hover/img:pointer-events-auto"
+                      }`}
+                    >
+                      <img
+                        src={service.image}
+                        alt={`${service.title} full size`}
+                        className="w-full h-auto max-h-[300px] object-contain rounded-xl bg-black/40"
+                      />
+                    </div>
                   </div>
-                </Link>
-              </div>
-            </div>
+
+                  <h3 className="text-2xl font-bold text-white mb-4 group-hover:text-accent transition-colors duration-300">
+                    {service.title}
+                  </h3>
+
+                  <p className="text-gray-400 font-medium leading-relaxed mb-10 flex-grow text-lg">
+                    {service.description}
+                  </p>
+
+                  <div className="mt-auto pt-6 border-t border-gray-800">
+                    <Link
+                      href="/services"
+                      className="inline-flex items-center gap-3 text-white font-bold group-hover:text-accent transition-colors duration-300 text-[1.05rem]"
+                    >
+                      View All Services
+                      <div className="w-8 h-8 rounded-full bg-gray-800 flex items-center justify-center group-hover:bg-accent group-hover:text-white transition-all duration-300 transform group-hover:translate-x-2">
+                        <ChevronRight size={18} />
+                      </div>
+                    </Link>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -198,7 +265,7 @@ export default function Home() {
             <h2 className="text-primary text-4xl md:text-5xl font-extrabold mb-6 leading-tight">Why Choose Vigilant Accounting Services?</h2>
             <div className="h-1.5 w-20 bg-accent mb-8 rounded-full"></div>
             <p className="text-gray-900 mb-10 text-xl font-medium leading-relaxed">
-              We don't just crunch numbers; we interpret them. Our highly vigilant approach means we are always looking out for your bottom line. We use modern cloud-based technologies to provide seamless, real-time insights into your business metrics.
+              We don&apos;t just crunch numbers; we interpret them. Our highly vigilant approach means we are always looking out for your bottom line. We use modern cloud-based technologies to provide seamless, real-time insights into your business metrics.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <div className="flex items-start gap-4 p-4 rounded-xl hover:bg-gray-50 transition-colors">
@@ -245,7 +312,7 @@ export default function Home() {
               <div className="absolute inset-0 bg-gradient-to-t from-primary-dark via-primary-dark/80 to-transparent"></div>
               
               <div className="absolute inset-x-0 bottom-0 p-10 flex flex-col justify-end">
-                 <div className="text-6xl text-accent font-serif mb-2 leading-none">"</div>
+                 <div className="text-6xl text-accent font-serif mb-2 leading-none">&ldquo;</div>
                  <p className="text-white text-2xl font-light leading-relaxed italic border-l-4 border-accent pl-6">
                    Vigilance is the price of financial freedom. 
                    We keep watch over your books so you can focus on building your empire.
