@@ -23,3 +23,47 @@ body {
 nextjs-portal {
   display: none !important;
 }
+
+/* Scroll-scrubbed Core Services deck animation (--t: 1 compressed, 0 settled) */
+.core-services-grid {
+  --t: 1;
+}
+
+.core-service-card-0 {
+  transform: translate3d(0, calc(var(--t) * 48px), 0) scale(calc(1 - var(--t) * 0.06));
+  will-change: transform;
+}
+
+.core-service-card-1 {
+  transform: scale(calc(1 - var(--t) * 0.03));
+  will-change: transform;
+}
+
+.core-service-card-2 {
+  transform: translate3d(0, calc(var(--t) * -48px), 0) scale(calc(1 - var(--t) * 0.06));
+  will-change: transform;
+}
+
+@media (min-width: 768px) {
+  .core-service-card-0 {
+    transform: translate3d(calc(var(--t) * 74%), 0, 0)
+      rotate(calc(var(--t) * -6deg))
+      scale(calc(1 - var(--t) * 0.18));
+  }
+
+  .core-service-card-1 {
+    transform: translate3d(0, 0, 0) scale(calc(1 - var(--t) * 0.14));
+  }
+
+  .core-service-card-2 {
+    transform: translate3d(calc(var(--t) * -74%), 0, 0)
+      rotate(calc(var(--t) * 6deg))
+      scale(calc(1 - var(--t) * 0.18));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .core-services-grid {
+    --t: 0 !important;
+  }
+}

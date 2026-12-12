@@ -19,8 +19,6 @@ const coreServices = [
       "We maintain pristine financial records, from AP/AR to general ledger maintenance, giving you clear visibility into your financial health at all times.",
     image:
       "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?q=80&w=1200&auto=format&fit=crop",
-    collapsedClassName:
-      "md:translate-x-[62%] md:-rotate-6 md:scale-[0.82] md:z-10 translate-y-6 scale-95 opacity-85",
   },
   {
     title: "Tax Preparation",
@@ -28,8 +26,6 @@ const coreServices = [
       "Minimize liabilities and maximize returns with our expert tax strategies. We stay ahead of shifting tax codes so you don't have to.",
     image:
       "https://images.unsplash.com/photo-1586281380349-632531db7ed4?q=80&w=1200&auto=format&fit=crop",
-    collapsedClassName:
-      "md:translate-x-0 md:rotate-0 md:scale-[0.86] md:z-20 scale-95 opacity-90",
   },
   {
     title: "CFO Services",
@@ -37,15 +33,14 @@ const coreServices = [
       "Gain high-level financial oversight without the full-time executive cost. Budgeting, forecasting, and strategic advisory.",
     image:
       "https://images.unsplash.com/photo-1460925895917-afdab827c52f?q=80&w=1200&auto=format&fit=crop",
-    collapsedClassName:
-      "md:-translate-x-[62%] md:rotate-6 md:scale-[0.82] md:z-30 -translate-y-6 scale-95 opacity-85",
   },
 ];
 
 export default function Home() {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const [servicesInView, setServicesInView] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState<number | null>(null);
+  const servicesTrackRef = useRef<HTMLElement | null>(null);
+  const servicesStickyRef = useRef<HTMLDivElement | null>(null);
   const servicesGridRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -56,22 +51,70 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    const gridNode = servicesGridRef.current;
-    if (!gridNode) return;
+    let rafId = 0;
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setServicesInView(true);
-        } else if (entry.boundingClientRect.top > window.innerHeight) {
-          setServicesInView(false);
-        }
-      },
-      { threshold: 0.25 }
-    );
+    const updateCardSpread = () => {
+      rafId = 0;
+      const track = servicesTrackRef.current;
+      const sticky = servicesStickyRef.current;
+      const grid = servicesGridRef.current;
+      if (!track || !sticky || !grid) return;
 
-    observer.observe(gridNode);
-    return () => observer.disconnect();
+      const rect = track.getBoundingClientRect();
+      const isDesktopOrTablet = window.innerWidth >= 768;
+
+      let spread = 1;
+
+      if (isDesktopOrTablet) {
+        const stickyTopOffset = window.innerWidth >= 1024 ? 81 : 73;
+        const travelDistance = Math.max(
+          1,
+          track.offsetHeight - sticky.offsetHeight
+        );
+        const scrolled = stickyTopOffset - rect.top;
+        const raw = Math.min(1, Math.max(0, scrolled / travelDistance));
+
+        // Hold compressed [0..0.14], scrub apart [0.14..0.84], hold settled [0.84..1]
+        const normalized = Math.min(1, Math.max(0, (raw - 0.14) / 0.7));
+        spread =
+          normalized < 0.5
+            ? 4 * normalized * normalized * normalized
+            : 1 - Math.pow(-2 * normalized + 2, 3) / 2;
+      } else {
+        const vh = window.innerHeight || 700;
+        const startY = vh * 0.88;
+        const endY = vh * 0.22;
+        const raw = Math.min(
+          1,
+          Math.max(0, (startY - rect.top) / Math.max(1, startY - endY))
+        );
+        spread =
+          raw < 0.5
+            ? 4 * raw * raw * raw
+            : 1 - Math.pow(-2 * raw + 2, 3) / 2;
+      }
+
+      const t = 1 - spread;
+      grid.style.setProperty("--t", t.toFixed(4));
+    };
+
+    const scheduleUpdate = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateCardSpread);
+      }
+    };
+
+    updateCardSpread();
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate);
+
+    return () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+      }
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
+    };
   }, []);
 
   const nextImage = () => setCurrentImageIndex((prev) => (prev + 1) % heroImages.length);
@@ -154,105 +197,111 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Services Section */}
-      <section className="py-24 px-4 bg-primary-dark border-y border-primary overflow-x-clip">
-        <div className="container mx-auto">
-          <div className="text-center mb-16">
-            <span className="text-accent font-bold uppercase tracking-wider text-sm">What We Do</span>
-            <h2 className="text-white text-4xl font-extrabold mt-3">Our Core Services</h2>
-            <div className="h-1.5 w-24 bg-accent mx-auto mt-6 rounded-full"></div>
-          </div>
+      {/* Services Section (Sticky Scroll-Scrubbed Track) */}
+      <section
+        ref={servicesTrackRef}
+        className="relative bg-primary-dark border-y border-primary md:h-[225vh]"
+      >
+        <div
+          ref={servicesStickyRef}
+          className="md:sticky md:top-[73px] lg:top-[81px] md:min-h-[calc(100vh-73px)] lg:min-h-[calc(100vh-81px)] flex items-center py-16 md:py-10 px-4 overflow-x-clip"
+        >
+          <div className="container mx-auto">
+            <div className="text-center mb-10 md:mb-12">
+              <span className="text-accent font-bold uppercase tracking-wider text-sm">What We Do</span>
+              <h2 className="text-white text-4xl font-extrabold mt-2.5">Our Core Services</h2>
+              <div className="h-1.5 w-24 bg-accent mx-auto mt-4 rounded-full"></div>
+            </div>
 
-          <div
-            ref={servicesGridRef}
-            className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-7xl mx-auto"
-          >
-            {coreServices.map((service, index) => {
-              const isExpanded = activeImageIndex === index;
-              const isRightmost = index === coreServices.length - 1;
+            <div
+              ref={servicesGridRef}
+              className="core-services-grid grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 max-w-7xl mx-auto"
+            >
+              {coreServices.map((service, index) => {
+                const isExpanded = activeImageIndex === index;
+                const isRightmost = index === coreServices.length - 1;
+                const stackZIndex =
+                  index === 0 ? "z-10" : index === 1 ? "z-20" : "z-30";
 
-              return (
-                <div
-                  key={service.title}
-                  onMouseLeave={() => {
-                    if (isExpanded) setActiveImageIndex(null);
-                  }}
-                  className={`group bg-primary border border-gray-700/50 rounded-[2rem] p-8 md:p-10 hover:border-accent/40 shadow-xl hover:shadow-2xl hover:shadow-accent/10 transition-all duration-[850ms] ease-[cubic-bezier(0.22,1,0.36,1)] relative flex flex-col h-full hover:z-50 focus-within:z-50 ${
-                    isExpanded ? "z-50" : ""
-                  } ${
-                    servicesInView
-                      ? "md:translate-x-0 md:rotate-0 translate-y-0 scale-100 opacity-100 hover:-translate-y-1"
-                      : service.collapsedClassName
-                  }`}
-                >
-                  {/* Decorative background clipped inside rounded corners */}
-                  <div className="absolute inset-0 rounded-[2rem] overflow-hidden pointer-events-none -z-10">
-                    <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-accent/20 to-transparent rounded-bl-full group-hover:scale-110 transition-transform duration-700"></div>
-                    <div className="absolute bottom-0 right-0 w-full h-1 bg-gradient-to-r from-transparent via-accent/50 to-accent transform translate-x-full group-hover:translate-x-0 transition-transform duration-700"></div>
-                  </div>
+                return (
+                  <div
+                    key={service.title}
+                    onMouseLeave={() => {
+                      if (isExpanded) setActiveImageIndex(null);
+                    }}
+                    className={`core-service-card-${index} group bg-primary border border-gray-700/50 rounded-[2rem] p-7 lg:p-9 hover:border-accent/40 shadow-xl hover:shadow-2xl hover:shadow-accent/10 transition-[border-color,box-shadow] duration-300 relative flex flex-col h-full hover:z-50 focus-within:z-50 ${
+                      isExpanded ? "z-50" : stackZIndex
+                    }`}
+                  >
+                    {/* Decorative background clipped inside rounded corners */}
+                    <div className="absolute inset-0 rounded-[2rem] overflow-hidden pointer-events-none -z-10">
+                      <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-accent/20 to-transparent rounded-bl-full group-hover:scale-110 transition-transform duration-700"></div>
+                      <div className="absolute bottom-0 right-0 w-full h-1 bg-gradient-to-r from-transparent via-accent/50 to-accent transform translate-x-full group-hover:translate-x-0 transition-transform duration-700"></div>
+                    </div>
 
-                  {/* Icon-Sized Image Thumbnail with Real-Size Hover / Tap Preview */}
-                  <div className="relative w-16 h-16 mb-8 group/img">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setActiveImageIndex((prev) =>
-                          prev === index ? null : index
-                        )
-                      }
-                      aria-label={`View ${service.title} image in full size`}
-                      className="w-16 h-16 rounded-2xl overflow-hidden border-2 border-gray-700/60 shadow-inner bg-gray-800/80 group-hover/img:border-accent transition-all duration-300 block focus:outline-none focus:ring-2 focus:ring-accent"
-                    >
-                      <img
-                        src={service.image}
-                        alt={service.title}
-                        className="w-full h-full object-cover"
-                      />
-                    </button>
+                    {/* Icon-Sized Image Thumbnail with Real-Size Hover / Tap Preview */}
+                    <div className="relative w-16 h-16 mb-6 group/img">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setActiveImageIndex((prev) =>
+                            prev === index ? null : index
+                          )
+                        }
+                        aria-label={`View ${service.title} image in full size`}
+                        className="w-16 h-16 rounded-2xl overflow-hidden border-2 border-gray-700/60 shadow-inner bg-gray-800/80 group-hover/img:border-accent transition-all duration-300 block focus:outline-none focus:ring-2 focus:ring-accent"
+                      >
+                        <img
+                          src={service.image}
+                          alt={service.title}
+                          className="w-full h-full object-cover"
+                        />
+                      </button>
 
-                    {/* Expanded Real-Size Image Popout */}
-                    <div
-                      onClick={() => setActiveImageIndex(null)}
-                      className={`absolute top-0 ${
-                        isRightmost
-                          ? "left-0 md:left-auto md:right-0 origin-top-left md:origin-top-right"
-                          : "left-0 origin-top-left"
-                      } w-[min(80vw,380px)] z-50 rounded-2xl bg-primary-dark border-2 border-accent p-1.5 shadow-2xl shadow-black/60 transition-all duration-300 ease-out ${
-                        isExpanded
-                          ? "scale-100 opacity-100 pointer-events-auto"
-                          : "scale-[0.2] opacity-0 pointer-events-none group-hover/img:scale-100 group-hover/img:opacity-100 group-hover/img:pointer-events-auto"
-                      }`}
-                    >
-                      <img
-                        src={service.image}
-                        alt={`${service.title} full size`}
-                        className="w-full h-auto max-h-[300px] object-contain rounded-xl bg-black/40"
-                      />
+                      {/* Expanded Real-Size Image Popout */}
+                      <div
+                        onClick={() => setActiveImageIndex(null)}
+                        className={`absolute top-0 ${
+                          isRightmost
+                            ? "left-0 md:left-auto md:right-0 origin-top-left md:origin-top-right"
+                            : "left-0 origin-top-left"
+                        } w-[min(80vw,380px)] z-50 rounded-2xl bg-primary-dark border-2 border-accent p-1.5 shadow-2xl shadow-black/60 transition-all duration-300 ease-out ${
+                          isExpanded
+                            ? "scale-100 opacity-100 pointer-events-auto"
+                            : "scale-[0.2] opacity-0 pointer-events-none group-hover/img:scale-100 group-hover/img:opacity-100 group-hover/img:pointer-events-auto"
+                        }`}
+                      >
+                        <img
+                          src={service.image}
+                          alt={`${service.title} full size`}
+                          className="w-full h-auto max-h-[300px] object-contain rounded-xl bg-black/40"
+                        />
+                      </div>
+                    </div>
+
+                    <h3 className="text-2xl font-bold text-white mb-3 group-hover:text-accent transition-colors duration-300">
+                      {service.title}
+                    </h3>
+
+                    <p className="text-gray-400 font-medium leading-relaxed mb-8 flex-grow text-base lg:text-lg">
+                      {service.description}
+                    </p>
+
+                    <div className="mt-auto pt-5 border-t border-gray-800">
+                      <Link
+                        href="/services"
+                        className="inline-flex items-center gap-3 text-white font-bold group-hover:text-accent transition-colors duration-300 text-[1.05rem]"
+                      >
+                        View All Services
+                        <div className="w-8 h-8 rounded-full bg-gray-800 flex items-center justify-center group-hover:bg-accent group-hover:text-white transition-all duration-300 transform group-hover:translate-x-2">
+                          <ChevronRight size={18} />
+                        </div>
+                      </Link>
                     </div>
                   </div>
-
-                  <h3 className="text-2xl font-bold text-white mb-4 group-hover:text-accent transition-colors duration-300">
-                    {service.title}
-                  </h3>
-
-                  <p className="text-gray-400 font-medium leading-relaxed mb-10 flex-grow text-lg">
-                    {service.description}
-                  </p>
-
-                  <div className="mt-auto pt-6 border-t border-gray-800">
-                    <Link
-                      href="/services"
-                      className="inline-flex items-center gap-3 text-white font-bold group-hover:text-accent transition-colors duration-300 text-[1.05rem]"
-                    >
-                      View All Services
-                      <div className="w-8 h-8 rounded-full bg-gray-800 flex items-center justify-center group-hover:bg-accent group-hover:text-white transition-all duration-300 transform group-hover:translate-x-2">
-                        <ChevronRight size={18} />
-                      </div>
-                    </Link>
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         </div>
       </section>
