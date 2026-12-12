@@ -15,7 +15,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Blogs",
+  title: "Accounting, Tax & Finance Insights Blog",
   description:
     "Read expert insights, guides, and tax strategies from Vigilant Accounting Solutions on corporate bookkeeping, tax planning, payroll compliance, and CFO advisory.",
   keywords: [
@@ -24,17 +24,26 @@ export const metadata: Metadata = {
     "Bookkeeping Guides",
     "Small Business Finance Blog",
     "CFO Advisory Insights",
+    "Payroll Compliance Guides",
     "Vigilant Accounting Solutions Blog",
   ],
   alternates: {
     canonical: "/blogs",
   },
   openGraph: {
-    title: "Blogs | Vigilant Accounting Solutions",
+    title:
+      "Accounting, Tax & Finance Insights Blog | Vigilant Accounting Solutions",
     description:
       "Expert articles on corporate accounting, tax strategy, bookkeeping, and financial growth.",
-    url: "/blogs",
+    url: "https://vasbpo.net/blogs",
     type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title:
+      "Accounting, Tax & Finance Insights Blog | Vigilant Accounting Solutions",
+    description:
+      "Practical insights on corporate tax planning, bookkeeping, payroll, and virtual CFO growth.",
   },
 };
 
@@ -90,11 +99,24 @@ export default async function BlogsPage() {
     },
   };
 
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: "https://vasbpo.net" },
+      { "@type": "ListItem", position: 2, name: "Blogs", item: "https://vasbpo.net/blogs" },
+    ],
+  };
+
   return (
     <div className="flex flex-col min-h-screen bg-gray-50">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
       <Header />
 

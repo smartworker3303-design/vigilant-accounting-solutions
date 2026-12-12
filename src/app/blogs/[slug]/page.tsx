@@ -67,6 +67,12 @@ export async function generateMetadata({
           }
         : {}),
     },
+    twitter: {
+      card: "summary_large_image",
+      title: seoTitle,
+      description: seoDescription,
+      ...(isHttpImage ? { images: [blog.coverImageUrl] } : {}),
+    },
   };
 }
 
@@ -119,11 +125,25 @@ export default async function BlogDetailPage({
     ...(isHttpImage ? { image: [blog.coverImageUrl] } : {}),
   };
 
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: "https://vasbpo.net" },
+      { "@type": "ListItem", position: 2, name: "Blogs", item: "https://vasbpo.net/blogs" },
+      { "@type": "ListItem", position: 3, name: blog.title, item: `https://vasbpo.net/blogs/${blog.slug}` },
+    ],
+  };
+
   return (
     <div className="flex flex-col min-h-screen bg-gray-50">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
       <Header />
 

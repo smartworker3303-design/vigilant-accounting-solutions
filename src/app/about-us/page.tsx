@@ -5,21 +5,60 @@ import Link from "next/link";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: 'About Us',
-  description: 'Learn about Vigilant Accounting Solutions, our mission, and our team of expert accountants and financial advisors dedicated to your business growth.',
+  title: 'About Us | Corporate Accounting & CFO Experts',
+  description: 'Learn about Vigilant Accounting Solutions, our mission, and our team of certified accountants, tax strategists, and virtual CFO advisors dedicated to modern business growth.',
+  keywords: [
+    'About Vigilant Accounting Solutions',
+    'Vigilant Accounting team',
+    'certified corporate accountants',
+    'virtual CFO firm',
+    'tax planning specialists',
+  ],
   alternates: {
     canonical: '/about-us',
   },
   openGraph: {
     title: 'About Us | Vigilant Accounting Solutions',
     description: 'Learn about Vigilant Accounting Solutions, our mission, and our team of expert accountants and financial advisors.',
-    url: '/about-us',
-  }
+    url: 'https://vasbpo.net/about-us',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'About Us | Vigilant Accounting Solutions',
+    description: 'Discover how Vigilant Accounting Solutions transforms accounting into a strategic growth advantage.',
+  },
 };
 
 export default function AboutUs() {
+  const aboutPageJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "AboutPage",
+    name: "About Vigilant Accounting Solutions",
+    description:
+      "Learn about Vigilant Accounting Solutions, our mission, and our team of expert accountants and financial advisors.",
+    url: "https://vasbpo.net/about-us",
+  };
+
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: "https://vasbpo.net" },
+      { "@type": "ListItem", position: 2, name: "About Us", item: "https://vasbpo.net/about-us" },
+    ],
+  };
+
   return (
     <div className="flex flex-col min-h-screen">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(aboutPageJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
       <Header />
       
       {/* Hero Section */}
@@ -37,7 +76,7 @@ export default function AboutUs() {
           </h1>
           <div className="w-24 h-[3px] bg-accent mx-auto my-8 rounded-full shadow-lg shadow-accent/50"></div>
           <p className="text-2xl md:text-4xl text-white font-serif font-medium leading-relaxed drop-shadow-xl max-w-4xl mx-auto italic mb-6 mt-4">
-            "We transform complex financial data into actionable, visionary strategy."
+            &ldquo;We transform complex financial data into actionable, visionary strategy.&rdquo;
           </p>
           <p className="text-base md:text-lg text-gray-300 font-light leading-relaxed drop-shadow-md max-w-2xl mx-auto mb-10">
             Elevating modern businesses through precision, regulatory compliance, and forward-thinking advisory services. We are here to build your financial legacy.
@@ -120,7 +159,7 @@ export default function AboutUs() {
       <section className="bg-primary py-28 px-4 relative overflow-hidden border-b-[6px] border-accent">
         <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?q=80&w=2426&auto=format&fit=crop')] bg-cover bg-center opacity-5"></div>
         <div className="container mx-auto max-w-4xl text-center relative z-10">
-          <h2 className="text-4xl md:text-6xl font-black text-white mb-8 tracking-tight">Let's Build Your<br/>Financial Future Together</h2>
+          <h2 className="text-4xl md:text-6xl font-black text-white mb-8 tracking-tight">Let&apos;s Build Your<br/>Financial Future Together</h2>
           <p className="text-2xl text-gray-300 mb-12 font-medium">We are ready to become the financial extension of your enterprise.</p>
           <Link href="/contact" className="bg-accent hover:bg-accent-hover text-white px-12 py-5 rounded-lg font-extrabold text-xl transition-all shadow-2xl shadow-accent/40 inline-flex items-center justify-center gap-3 mx-auto w-full md:w-auto">
             Schedule a Free Consultation <TrendingUp size={24} />

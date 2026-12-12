@@ -20,14 +20,21 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   
   if (!service) {
     return {
-      title: 'Service Not Found | Vigilant Accounting Solutions',
+      title: 'Service Not Found',
     };
   }
 
   return {
-    title: `${service.title} | Vigilant Accounting Solutions`,
+    title: service.title,
     description: service.description,
-    keywords: [service.title, "Accounting Service", ...service.features, "Vigilant Accounting Solutions"],
+    keywords: [
+      service.title,
+      `${service.title} by Vigilant Accounting Solutions`,
+      "Accounting Service",
+      ...service.features,
+      "Vigilant Accounting Solutions",
+      "vasbpo",
+    ],
     openGraph: {
       title: `${service.title} | Vigilant Accounting Solutions`,
       description: service.description,
@@ -40,7 +47,13 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
           alt: service.title,
         }
       ],
-      type: "article",
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${service.title} | Vigilant Accounting Solutions`,
+      description: service.description,
+      images: [service.image],
     },
     alternates: {
       canonical: `https://vasbpo.net/services/${service.slug}`,
@@ -64,12 +77,16 @@ export default async function ServiceDetails({ params }: { params: Promise<{ id:
     "@context": "https://schema.org",
     "@type": "Service",
     "name": service.title,
+    "serviceType": service.title,
     "description": service.description,
+    "areaServed": "US",
     "provider": {
       "@type": "AccountingService",
       "name": "Vigilant Accounting Solutions",
       "image": "https://vasbpo.net/icon.png",
-      "url": "https://vasbpo.net"
+      "url": "https://vasbpo.net",
+      "telephone": "+1-929-695-3547",
+      "email": "infovasbpo@gmail.com"
     },
     "hasOfferCatalog": {
       "@type": "OfferCatalog",
@@ -87,11 +104,25 @@ export default async function ServiceDetails({ params }: { params: Promise<{ id:
     "url": `https://vasbpo.net/services/${service.slug}`
   };
 
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://vasbpo.net" },
+      { "@type": "ListItem", "position": 2, "name": "Services", "item": "https://vasbpo.net/services" },
+      { "@type": "ListItem", "position": 3, "name": service.title, "item": `https://vasbpo.net/services/${service.slug}` }
+    ]
+  };
+
   return (
     <div className="flex flex-col min-h-screen bg-gray-50">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
       <Header />
 
@@ -107,7 +138,7 @@ export default async function ServiceDetails({ params }: { params: Promise<{ id:
           </Link>
           <div className="flex flex-col md:flex-row md:items-center gap-6 mb-6">
             <div className="w-20 h-20 bg-accent rounded-3xl flex items-center justify-center text-white shadow-2xl shadow-accent/40 flex-shrink-0">
-              {React.cloneElement(service.icon as React.ReactElement<any>, { size: 40 })}
+              {React.cloneElement(service.icon as React.ReactElement<{ size?: number }>, { size: 40 })}
             </div>
             <div>
               <h1 className="text-4xl md:text-5xl lg:text-6xl font-serif font-black text-white drop-shadow-xl tracking-tight leading-tight mb-2">
@@ -170,7 +201,7 @@ export default async function ServiceDetails({ params }: { params: Promise<{ id:
                <div className="relative z-10 p-12 w-full text-center">
                  <div className="w-16 h-1 bg-accent mx-auto mb-6 shadow-[0_0_15px_rgba(255,107,0,0.8)]"></div>
                  <p className="text-white font-serif font-medium text-4xl italic leading-tight drop-shadow-2xl text-shadow-lg">
-                   "Precision.<br/>Accuracy.<br/><span className="text-accent not-italic font-black mt-2 block">Growth."</span>
+                   &ldquo;Precision.<br/>Accuracy.<br/><span className="text-accent not-italic font-black mt-2 block">Growth.&rdquo;</span>
                  </p>
                </div>
             </div>
