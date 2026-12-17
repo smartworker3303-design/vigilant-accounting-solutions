@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SITE_URL, absoluteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: {
@@ -25,7 +26,7 @@ export const metadata: Metadata = {
       "Vigilant Accounting Solutions Contact | Bookkeeping, Tax & CFO Consultation",
     description:
       "Reach Vigilant Accounting Solutions (+1-929-695-3547, infovasbpo@gmail.com) for corporate accounting, tax management, payroll, and CFO advisory.",
-    url: "https://vasbpo.net/contact",
+    url: absoluteUrl("/contact"),
     type: "website",
   },
   twitter: {
@@ -47,11 +48,11 @@ export default function ContactLayout({
     name: "Contact Vigilant Accounting Solutions",
     description:
       "Contact Vigilant Accounting Solutions for corporate accounting, bookkeeping, payroll management, tax planning, and CFO advisory.",
-    url: "https://vasbpo.net/contact",
+    url: absoluteUrl("/contact"),
     mainEntity: {
       "@type": "AccountingService",
       name: "Vigilant Accounting Solutions",
-      url: "https://vasbpo.net",
+      url: SITE_URL,
       telephone: "+1-929-695-3547",
       email: "infovasbpo@gmail.com",
       contactPoint: {
@@ -72,13 +73,13 @@ export default function ContactLayout({
         "@type": "ListItem",
         position: 1,
         name: "Home",
-        item: "https://vasbpo.net",
+        item: SITE_URL,
       },
       {
         "@type": "ListItem",
         position: 2,
         name: "Contact Us",
-        item: "https://vasbpo.net/contact",
+        item: absoluteUrl("/contact"),
       },
     ],
   };

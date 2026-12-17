@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { absoluteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Accounting, Tax, Payroll & CFO Services",
@@ -21,14 +22,14 @@ export const metadata: Metadata = {
     "Vigilant Accounting Solutions Services",
   ],
   alternates: {
-    canonical: "https://vasbpo.net/services",
+    canonical: absoluteUrl("/services"),
   },
   openGraph: {
     title:
       "Accounting, Tax, Payroll & CFO Services | Vigilant Accounting Solutions",
     description:
       "Full-service bookkeeping, corporate tax management, payroll processing, virtual CFO advisory, and fraud protection tailored for modern businesses.",
-    url: "https://vasbpo.net/services",
+    url: absoluteUrl("/services"),
     type: "website",
   },
   twitter: {

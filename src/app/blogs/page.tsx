@@ -4,6 +4,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import BlogsFeedClient from "@/components/blogs/BlogsFeedClient";
 import { fetchPublishedBlogs } from "@/lib/blogs";
+import { SITE_URL, absoluteUrl } from "@/lib/site";
 import {
   ArrowRight,
   Calculator,
@@ -35,7 +36,7 @@ export const metadata: Metadata = {
       "Accounting, Tax & Finance Insights Blog | Vigilant Accounting Solutions",
     description:
       "Expert articles on corporate accounting, tax strategy, bookkeeping, and financial growth.",
-    url: "https://vasbpo.net/blogs",
+    url: absoluteUrl("/blogs"),
     type: "website",
   },
   twitter: {
@@ -87,14 +88,14 @@ export default async function BlogsPage() {
     name: "Vigilant Accounting Solutions Blog",
     description:
       "Financial management, corporate tax, bookkeeping, and CFO advisory insights for modern businesses.",
-    url: "https://vasbpo.net/blogs",
+    url: absoluteUrl("/blogs"),
     publisher: {
       "@type": "Organization",
       name: "Vigilant Accounting Solutions",
-      url: "https://vasbpo.net",
+      url: SITE_URL,
       logo: {
         "@type": "ImageObject",
-        url: "https://vasbpo.net/icon.png",
+        url: absoluteUrl("/icon.png"),
       },
     },
   };
@@ -103,8 +104,8 @@ export default async function BlogsPage() {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: "https://vasbpo.net" },
-      { "@type": "ListItem", position: 2, name: "Blogs", item: "https://vasbpo.net/blogs" },
+      { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+      { "@type": "ListItem", position: 2, name: "Blogs", item: absoluteUrl("/blogs") },
     ],
   };
 

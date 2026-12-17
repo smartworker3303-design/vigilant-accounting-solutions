@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { services } from "./services/data";
+import { SITE_URL, absoluteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://vasbpo.net"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Vigilant Accounting Solutions | Accounting, Tax & CFO Services",
     template: "%s | Vigilant Accounting Solutions",
@@ -33,13 +34,13 @@ export const metadata: Metadata = {
     title: "Vigilant Accounting Solutions | Accounting, Tax & CFO Services",
     description:
       "Expert corporate bookkeeping, tax preparation & planning, payroll management, and virtual CFO advisory for modern businesses.",
-    url: "https://vasbpo.net",
+    url: SITE_URL,
     siteName: "Vigilant Accounting Solutions",
     locale: "en_US",
     type: "website",
     images: [
       {
-        url: "https://vasbpo.net/icon.png",
+        url: absoluteUrl("/icon.png"),
         width: 512,
         height: 512,
         alt: "Vigilant Accounting Solutions",
@@ -51,7 +52,7 @@ export const metadata: Metadata = {
     title: "Vigilant Accounting Solutions | Accounting, Tax & CFO Services",
     description:
       "Expert bookkeeping, corporate tax preparation, payroll management, and virtual CFO services for modern businesses.",
-    images: ["https://vasbpo.net/icon.png"],
+    images: [absoluteUrl("/icon.png")],
   },
   robots: {
     index: true,
@@ -83,7 +84,7 @@ export default function RootLayout({
   const organizationJsonLd = {
     "@context": "https://schema.org",
     "@type": "AccountingService",
-    "@id": "https://vasbpo.net/#organization",
+    "@id": `${SITE_URL}/#organization`,
     name: "Vigilant Accounting Solutions",
     alternateName: [
       "Vigilant Accounting",
@@ -91,8 +92,8 @@ export default function RootLayout({
       "Vigilant Accounts",
       "VASBPO",
     ],
-    image: "https://vasbpo.net/icon.png",
-    logo: "https://vasbpo.net/icon.png",
+    image: absoluteUrl("/icon.png"),
+    logo: absoluteUrl("/icon.png"),
     description:
       "Premier accounting firm providing corporate bookkeeping, tax preparation and planning, payroll management, fraud protection, and virtual CFO advisory.",
     address: {
@@ -102,7 +103,7 @@ export default function RootLayout({
     areaServed: "US",
     telephone: "+1-929-695-3547",
     email: "infovasbpo@gmail.com",
-    url: "https://vasbpo.net",
+    url: SITE_URL,
     sameAs: ["https://www.linkedin.com/company/113085087/"],
     contactPoint: {
       "@type": "ContactPoint",
@@ -120,7 +121,7 @@ export default function RootLayout({
           "@type": "Service",
           name: service.title,
           description: service.description,
-          url: `https://vasbpo.net/services/${service.slug}`,
+          url: absoluteUrl(`/services/${service.slug}`),
         },
       })),
     },
@@ -129,12 +130,12 @@ export default function RootLayout({
   const websiteJsonLd = {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    "@id": "https://vasbpo.net/#website",
+    "@id": `${SITE_URL}/#website`,
     name: "Vigilant Accounting Solutions",
-    alternateName: ["Vigilant Accounting", "vasbpo.net"],
-    url: "https://vasbpo.net",
+    alternateName: ["Vigilant Accounting", "www.vasbpo.net", "vasbpo.net"],
+    url: SITE_URL,
     publisher: {
-      "@id": "https://vasbpo.net/#organization",
+      "@id": `${SITE_URL}/#organization`,
     },
   };
 

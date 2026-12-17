@@ -3,19 +3,20 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Scale, AlertTriangle, Mail, Phone, Globe } from "lucide-react";
+import { SITE_URL, absoluteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Terms of Service",
   description:
-    "Terms of Service and Financial/Tax Educational Disclaimer for Vigilant Accounting Solutions (vasbpo.net).",
+    "Terms of Service and Financial/Tax Educational Disclaimer for Vigilant Accounting Solutions (www.vasbpo.net).",
   alternates: {
     canonical: "/terms-of-service",
   },
   openGraph: {
     title: "Terms of Service | Vigilant Accounting Solutions",
     description:
-      "Review the Terms of Service, Financial & Tax Educational Disclaimer, and third-party advertising terms for vasbpo.net.",
-    url: "/terms-of-service",
+      "Review the Terms of Service, Financial & Tax Educational Disclaimer, and third-party advertising terms for www.vasbpo.net.",
+    url: absoluteUrl("/terms-of-service"),
     type: "website",
   },
 };
@@ -67,7 +68,7 @@ export default function TermsOfServicePage() {
               <p>
                 By accessing or using{" "}
                 <Link href="/" className="text-accent font-semibold hover:underline">
-                  https://vasbpo.net
+                  {SITE_URL}
                 </Link>{" "}
                 (the &ldquo;Site&rdquo;), operated by <strong>Vigilant Accounting Solutions</strong> (&ldquo;we,&rdquo; &ldquo;our,&rdquo; or &ldquo;us&rdquo;), you agree to be bound by these Terms of Service and our{" "}
                 <Link href="/privacy-policy" className="text-accent font-semibold hover:underline">
@@ -223,7 +224,7 @@ export default function TermsOfServicePage() {
                 <div className="flex items-center gap-3 text-sm font-medium text-primary">
                   <Globe size={18} className="text-accent shrink-0" />
                   <Link href="/" className="hover:text-accent transition-colors">
-                    https://vasbpo.net
+                    {SITE_URL}
                   </Link>
                 </div>
               </div>

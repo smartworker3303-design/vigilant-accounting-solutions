@@ -7,6 +7,7 @@ import Footer from "../../../components/Footer";
 import { ArrowLeft, CheckCircle2, ChevronRight, Phone } from "lucide-react";
 
 import { services } from "../data";
+import { SITE_URL, absoluteUrl } from "@/lib/site";
 
 export async function generateStaticParams() {
   return services.map((service) => ({
@@ -38,7 +39,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     openGraph: {
       title: `${service.title} | Vigilant Accounting Solutions`,
       description: service.description,
-      url: `https://vasbpo.net/services/${service.slug}`,
+      url: absoluteUrl(`/services/${service.slug}`),
       images: [
         {
           url: service.image,
@@ -56,7 +57,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
       images: [service.image],
     },
     alternates: {
-      canonical: `https://vasbpo.net/services/${service.slug}`,
+      canonical: absoluteUrl(`/services/${service.slug}`),
     }
   };
 }
@@ -83,8 +84,8 @@ export default async function ServiceDetails({ params }: { params: Promise<{ id:
     "provider": {
       "@type": "AccountingService",
       "name": "Vigilant Accounting Solutions",
-      "image": "https://vasbpo.net/icon.png",
-      "url": "https://vasbpo.net",
+      "image": absoluteUrl("/icon.png"),
+      "url": SITE_URL,
       "telephone": "+1-929-695-3547",
       "email": "infovasbpo@gmail.com"
     },
@@ -101,16 +102,16 @@ export default async function ServiceDetails({ params }: { params: Promise<{ id:
       }))
     },
     "image": service.image,
-    "url": `https://vasbpo.net/services/${service.slug}`
+    "url": absoluteUrl(`/services/${service.slug}`)
   };
 
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     "itemListElement": [
-      { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://vasbpo.net" },
-      { "@type": "ListItem", "position": 2, "name": "Services", "item": "https://vasbpo.net/services" },
-      { "@type": "ListItem", "position": 3, "name": service.title, "item": `https://vasbpo.net/services/${service.slug}` }
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": SITE_URL },
+      { "@type": "ListItem", "position": 2, "name": "Services", "item": absoluteUrl("/services") },
+      { "@type": "ListItem", "position": 3, "name": service.title, "item": absoluteUrl(`/services/${service.slug}`) }
     ]
   };
 

@@ -880,7 +880,7 @@ function BlogEditorForm({
                         onClick={() =>
                           handleInsertSyntax(
                             "[",
-                            "](https://vasbpo.net/contact)",
+                            "](https://www.vasbpo.net/contact)",
                             "link text"
                           )
                         }
@@ -1173,7 +1173,7 @@ function BlogEditorForm({
                     Google Search Preview
                   </p>
                   <p className="text-xs text-green-700 truncate font-medium">
-                    https://vasbpo.net/blogs/{form.slug || "your-article-slug"}
+                    https://www.vasbpo.net/blogs/{form.slug || "your-article-slug"}
                   </p>
                   <p className="text-sm font-bold text-blue-700 leading-snug line-clamp-1">
                     {form.metaTitle || form.title || "Your Blog Post Title"}

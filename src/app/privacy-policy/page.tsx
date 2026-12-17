@@ -3,19 +3,20 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { ShieldCheck, Cookie, Mail, Phone, Globe } from "lucide-react";
+import { SITE_URL, absoluteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
-    "Privacy Policy for Vigilant Accounting Solutions (vasbpo.net), detailing how we collect, use, and protect your data, including Google AdSense cookie disclosures and opt-out options.",
+    "Privacy Policy for Vigilant Accounting Solutions (www.vasbpo.net), detailing how we collect, use, and protect your data, including Google AdSense cookie disclosures and opt-out options.",
   alternates: {
     canonical: "/privacy-policy",
   },
   openGraph: {
     title: "Privacy Policy | Vigilant Accounting Solutions",
     description:
-      "Learn how Vigilant Accounting Solutions handles personal information, cookies, and Google AdSense advertising disclosures on vasbpo.net.",
-    url: "/privacy-policy",
+      "Learn how Vigilant Accounting Solutions handles personal information, cookies, and Google AdSense advertising disclosures on www.vasbpo.net.",
+    url: absoluteUrl("/privacy-policy"),
     type: "website",
   },
 };
@@ -67,7 +68,7 @@ export default function PrivacyPolicyPage() {
               <p>
                 Welcome to <strong>Vigilant Accounting Solutions</strong> (&ldquo;we,&rdquo; &ldquo;our,&rdquo; or &ldquo;us&rdquo;), operating the website{" "}
                 <Link href="/" className="text-accent font-semibold hover:underline">
-                  https://vasbpo.net
+                  {SITE_URL}
                 </Link>{" "}
                 (the &ldquo;Site&rdquo;). We respect your privacy and are committed to protecting the personal information you share with us when you browse our website, read our blog articles, or submit a service inquiry.
               </p>
@@ -337,7 +338,7 @@ export default function PrivacyPolicyPage() {
                 <div className="flex items-center gap-3 text-sm font-medium text-primary">
                   <Globe size={18} className="text-accent shrink-0" />
                   <Link href="/" className="hover:text-accent transition-colors">
-                    https://vasbpo.net
+                    {SITE_URL}
                   </Link>
                 </div>
               </div>

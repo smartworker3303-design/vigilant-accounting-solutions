@@ -5,6 +5,7 @@ import Header from "../../components/Header";
 import Footer from "../../components/Footer";
 import { services } from "./data";
 import { ArrowRight } from "lucide-react";
+import { absoluteUrl } from "@/lib/site";
 
 export default function ServicesPage() {
   // Grid layout does not require open/close state
@@ -19,7 +20,7 @@ export default function ServicesPage() {
         "@type": "Service",
         "name": service.title,
         "description": service.description,
-        "url": `https://vasbpo.net/services/${service.slug}`
+        "url": absoluteUrl(`/services/${service.slug}`)
       }
     }))
   };
@@ -28,8 +29,8 @@ export default function ServicesPage() {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: "https://vasbpo.net" },
-      { "@type": "ListItem", position: 2, name: "Services", item: "https://vasbpo.net/services" },
+      { "@type": "ListItem", position: 1, name: "Home", item: absoluteUrl() },
+      { "@type": "ListItem", position: 2, name: "Services", item: absoluteUrl("/services") },
     ],
   };
 

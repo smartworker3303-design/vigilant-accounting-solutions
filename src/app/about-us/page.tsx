@@ -3,6 +3,7 @@ import Footer from "../../components/Footer";
 import { Target, Award, Users, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { Metadata } from "next";
+import { absoluteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: 'About Us | Corporate Accounting & CFO Experts',
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'About Us | Vigilant Accounting Solutions',
     description: 'Learn about Vigilant Accounting Solutions, our mission, and our team of expert accountants and financial advisors.',
-    url: 'https://vasbpo.net/about-us',
+    url: absoluteUrl('/about-us'),
     type: 'website',
   },
   twitter: {
@@ -37,15 +38,15 @@ export default function AboutUs() {
     name: "About Vigilant Accounting Solutions",
     description:
       "Learn about Vigilant Accounting Solutions, our mission, and our team of expert accountants and financial advisors.",
-    url: "https://vasbpo.net/about-us",
+    url: absoluteUrl("/about-us"),
   };
 
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: "https://vasbpo.net" },
-      { "@type": "ListItem", position: 2, name: "About Us", item: "https://vasbpo.net/about-us" },
+      { "@type": "ListItem", position: 1, name: "Home", item: absoluteUrl() },
+      { "@type": "ListItem", position: 2, name: "About Us", item: absoluteUrl("/about-us") },
     ],
   };
 

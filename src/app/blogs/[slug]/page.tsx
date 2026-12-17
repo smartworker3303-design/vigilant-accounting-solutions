@@ -9,6 +9,7 @@ import {
   fetchPublishedBlogBySlug,
   fetchPublishedBlogs,
 } from "@/lib/blogs";
+import { SITE_URL, absoluteUrl } from "@/lib/site";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -51,7 +52,7 @@ export async function generateMetadata({
     openGraph: {
       title: seoTitle,
       description: seoDescription,
-      url: `https://vasbpo.net/blogs/${blog.slug}`,
+      url: absoluteUrl(`/blogs/${blog.slug}`),
       type: "article",
       publishedTime: blog.publishedAt || blog.updatedAt,
       modifiedTime: blog.updatedAt,
@@ -112,15 +113,15 @@ export default async function BlogDetailPage({
     publisher: {
       "@type": "Organization",
       name: "Vigilant Accounting Solutions",
-      url: "https://vasbpo.net",
+      url: SITE_URL,
       logo: {
         "@type": "ImageObject",
-        url: "https://vasbpo.net/icon.png",
+        url: absoluteUrl("/icon.png"),
       },
     },
     mainEntityOfPage: {
       "@type": "WebPage",
-      "@id": `https://vasbpo.net/blogs/${blog.slug}`,
+      "@id": absoluteUrl(`/blogs/${blog.slug}`),
     },
     ...(isHttpImage ? { image: [blog.coverImageUrl] } : {}),
   };
@@ -129,9 +130,9 @@ export default async function BlogDetailPage({
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: "https://vasbpo.net" },
-      { "@type": "ListItem", position: 2, name: "Blogs", item: "https://vasbpo.net/blogs" },
-      { "@type": "ListItem", position: 3, name: blog.title, item: `https://vasbpo.net/blogs/${blog.slug}` },
+      { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+      { "@type": "ListItem", position: 2, name: "Blogs", item: absoluteUrl("/blogs") },
+      { "@type": "ListItem", position: 3, name: blog.title, item: absoluteUrl(`/blogs/${blog.slug}`) },
     ],
   };
 
